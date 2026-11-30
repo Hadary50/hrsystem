@@ -1,0 +1,319 @@
+const Employee = require('./employee.model');
+const { sendSuccess, sendError, getPaginationParams, sendPaginated } = require('../../utils/response');
+const path = require('path');
+const ExcelJS = require('exceljs');
+
+exports.getAll = async (req, res) => {
+  try {
+    const { page, limit, skip } = getPaginationParams(req.query);
+    const { search, department, status, employmentType, gender } = req.query;
+
+    const query = {};
+    if (search) {
+      query.$or = [
+        { firstName: new RegExp(search, 'i') },
+        { lastName: new RegExp(search, 'i') },
+        { email: new RegExp(search, 'i') },
+        { employeeId: new RegExp(search, 'i') },
+        { position: new RegExp(search, 'i') },
+      ];
+    }
+    if (department) query.department = department;
+    if (status) query.status = status;
+    if (employmentType) query.employmentType = employmentType;
+    if (gender) query.gender = gender;
+
+    const [employees, total] = await Promise.all([
+      Employee.find(query)
+        .populate('department', 'name color')
+        .populate('manager', 'firstName lastName avatar')
+        .populate('shift', 'name color startTime endTime')
+        .skip(skip).limit(limit)
+        .sort({ createdAt: -1 }),
+      Employee.countDocuments(query),
+    ]);
+
+    return sendPaginated(res, employees, total, page, limit, 'تم جلب الموظفين');
+  } catch (error) {
+    return sendError(res, error.message, 500);
+  }
+};
+
+exports.getById = async (req, res) => {
+  try {
+    const employee = await Employee.findById(req.params.id)
+      .populate('department', 'name color')
+      .populate('manager', 'firstName lastName avatar email')
+      .populate('shift', 'name color startTime endTime');
+    if (!employee) return sendError(res, 'الموظف غير موجود', 404);
+    return sendSuccess(res, { employee });
+  } catch (error) {
+    return sendError(res, error.message, 500);
+  }
+};
+
+exports.create = async (req, res) => {
+  try {
+    const data = { ...req.body };
+    if (req.file) data.avatar = `/uploads/photos/${req.file.filename}`;
+
+    // Parse nested JSON fields
+    if (typeof data.salary === 'string') data.salary = JSON.parse(data.salary);
+    if (typeof data.address === 'string') data.address = JSON.parse(data.address);
+    if (typeof data.emergencyContacts === 'string') data.emergencyContacts = JSON.parse(data.emergencyContacts);
+    if (typeof data.workingHours === 'string') data.workingHours = JSON.parse(data.workingHours);
+
+    const employee = await Employee.create(data);
+    await employee.populate('department', 'name color');
+    return sendSuccess(res, { employee }, 'تم إضافة الموظف بنجاح', 201);
+  } catch (error) {
+    return sendError(res, error.message);
+  }
+};
+
+exports.update = async (req, res) => {
+  try {
+    const data = { ...req.body };
+    if (req.file) data.avatar = `/uploads/photos/${req.file.filename}`;
+    if (typeof data.salary === 'string') data.salary = JSON.parse(data.salary);
+    if (typeof data.address === 'string') data.address = JSON.parse(data.address);
+    if (typeof data.emergencyContacts === 'string') data.emergencyContacts = JSON.parse(data.emergencyContacts);
+    if (typeof data.workingHours === 'string') data.workingHours = JSON.parse(data.workingHours);
+
+    const employee = await Employee.findByIdAndUpdate(req.params.id, data, { new: true, runValidators: true })
+      .populate('department', 'name color')
+      .populate('manager', 'firstName lastName avatar');
+
+    if (!employee) return sendError(res, 'الموظف غير موجود', 404);
+    return sendSuccess(res, { employee }, 'تم تحديث بيانات الموظف بنجاح');
+  } catch (error) {
+    return sendError(res, error.message);
+  }
+};
+
+exports.delete = async (req, res) => {
+  try {
+    const employee = await Employee.findByIdAndUpdate(
+      req.params.id,
+      { deletedAt: new Date(), status: 'terminated' },
+      { new: true }
+    );
+    if (!employee) return sendError(res, 'الموظف غير موجود', 404);
+    return sendSuccess(res, {}, 'تم حذف الموظف بنجاح');
+  } catch (error) {
+    return sendError(res, error.message);
+  }
+};
+
+exports.uploadDocument = async (req, res) => {
+  try {
+    if (!req.file) return sendError(res, 'لم يتم رفع أي ملف', 400);
+    const employee = await Employee.findById(req.params.id);
+    if (!employee) return sendError(res, 'الموظف غير موجود', 404);
+
+    employee.documents.push({
+      name: req.body.name || req.file.originalname,
+      type: req.body.type || 'other',
+      url: `/uploads/documents/${req.file.filename}`,
+      expiryDate: req.body.expiryDate || null,
+    });
+    await employee.save();
+    return sendSuccess(res, { documents: employee.documents }, 'تم رفع الوثيقة بنجاح');
+  } catch (error) {
+    return sendError(res, error.message);
+  }
+};
+
+exports.getStats = async (req, res) => {
+  try {
+    const [total, active, byDept, byGender, newThisMonth] = await Promise.all([
+      Employee.countDocuments(),
+      Employee.countDocuments({ status: 'active' }),
+      Employee.aggregate([
+        { $match: { deletedAt: null } },
+        { $group: { _id: '$department', count: { $sum: 1 } } },
+        { $lookup: { from: 'departments', localField: '_id', foreignField: '_id', as: 'dept' } },
+        { $unwind: { path: '$dept', preserveNullAndEmptyArrays: true } },
+        { $project: { name: { $ifNull: ['$dept.name', 'غير محدد'] }, count: 1, color: '$dept.color' } },
+      ]),
+      Employee.aggregate([
+        { $match: { deletedAt: null } },
+        { $group: { _id: '$gender', count: { $sum: 1 } } },
+      ]),
+      Employee.countDocuments({
+        hireDate: { $gte: new Date(new Date().setDate(1)) },
+      }),
+    ]);
+
+    return sendSuccess(res, { stats: { total, active, inactive: total - active, byDepartment: byDept, byGender, newThisMonth } });
+  } catch (error) {
+    return sendError(res, error.message, 500);
+  }
+};
+
+exports.exportExcel = async (req, res) => {
+  try {
+    const employees = await Employee.find().populate('department', 'name').lean();
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('الموظفون');
+
+    sheet.columns = [
+      { header: 'رقم الموظف', key: 'employeeId', width: 15 },
+      { header: 'الاسم الأول', key: 'firstName', width: 20 },
+      { header: 'اسم العائلة', key: 'lastName', width: 20 },
+      { header: 'البريد الإلكتروني', key: 'email', width: 30 },
+      { header: 'الهاتف', key: 'phone', width: 15 },
+      { header: 'القسم', key: 'department', width: 20 },
+      { header: 'المسمى الوظيفي', key: 'position', width: 25 },
+      { header: 'الراتب الأساسي', key: 'basicSalary', width: 15 },
+      { header: 'تاريخ التعيين', key: 'hireDate', width: 15 },
+      { header: 'الحالة', key: 'status', width: 12 },
+    ];
+
+    employees.forEach((emp) => {
+      sheet.addRow({
+        employeeId: emp.employeeId,
+        firstName: emp.firstName,
+        lastName: emp.lastName,
+        email: emp.email,
+        phone: emp.phone,
+        department: emp.department?.name || '',
+        position: emp.position,
+        basicSalary: emp.salary?.basic || 0,
+        hireDate: emp.hireDate ? new Date(emp.hireDate).toLocaleDateString('ar-EG') : '',
+        status: emp.status,
+      });
+    });
+
+    // Style header
+    sheet.getRow(1).font = { bold: true };
+    sheet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF3B82F6' } };
+    sheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="employees_${Date.now()}.xlsx"`);
+
+    await workbook.xlsx.write(res);
+    res.end();
+  } catch (error) {
+    return sendError(res, error.message, 500);
+  }
+};
+
+exports.importExcel = async (req, res) => {
+  try {
+    if (!req.file) return sendError(res, 'يرجى رفع ملف Excel', 400);
+
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.readFile(req.file.path);
+    const sheet = workbook.worksheets[0];
+
+    const results = { success: 0, failed: 0, errors: [] };
+    const rows = [];
+    
+    sheet.eachRow((row, rowNum) => {
+      if (rowNum === 1) return;
+      
+      const empIdRaw = row.getCell(1).value;
+      const employeeId = empIdRaw?.toString()?.trim();
+      if (!employeeId) return;
+
+      rows.push({
+        employeeId,
+        firstName: row.getCell(2).value?.toString()?.trim() || '',
+        lastName: row.getCell(3).value?.toString()?.trim() || '',
+        email: row.getCell(4).value?.toString()?.trim() || `${employeeId}@company.com`,
+        phone: row.getCell(5).value?.toString()?.trim() || '',
+        gender: row.getCell(6).value?.toString()?.trim() === 'أنثى' ? 'female' : 'male',
+        position: row.getCell(7).value?.toString()?.trim() || 'موظف',
+        basicSalary: Number(row.getCell(8).value) || 0,
+      });
+    });
+
+    const Department = require('../departments/department.model');
+    const defaultDept = await Department.findOne();
+
+    for (const row of rows) {
+      try {
+        if (!row.firstName) {
+          results.failed++;
+          results.errors.push(`الموظف ${row.employeeId}: الاسم الأول مطلوب`);
+          continue;
+        }
+
+        const existing = await Employee.findOne({ employeeId: row.employeeId });
+        if (existing) {
+          results.failed++;
+          results.errors.push(`الموظف ${row.employeeId}: موجود مسبقاً`);
+          continue;
+        }
+
+        await Employee.create({
+          employeeId: row.employeeId,
+          firstName: row.firstName,
+          lastName: row.lastName,
+          email: row.email,
+          phone: row.phone,
+          gender: row.gender,
+          position: row.position,
+          department: defaultDept ? defaultDept._id : null,
+          hireDate: new Date(),
+          salary: { basic: row.basicSalary },
+          status: 'active'
+        });
+        
+        results.success++;
+      } catch (err) {
+        results.failed++;
+        results.errors.push(`خطأ في ${row.employeeId}: ${err.message}`);
+      }
+    }
+
+    // Clean up uploaded file
+    const fs = require('fs');
+    if (fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+
+    return sendSuccess(res, { results }, `تم الاستيراد: ${results.success} سجل ناجح، ${results.failed} فاشل`);
+  } catch (error) {
+    return sendError(res, error.message, 500);
+  }
+};
+
+exports.getExcelTemplate = async (req, res) => {
+  try {
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('نموذج الموظفين');
+    sheet.columns = [
+      { header: 'رقم الموظف في البصمة (مهم جداً)', key: 'empId', width: 25 },
+      { header: 'الاسم الأول', key: 'firstName', width: 20 },
+      { header: 'اسم العائلة', key: 'lastName', width: 20 },
+      { header: 'البريد الإلكتروني', key: 'email', width: 30 },
+      { header: 'الهاتف', key: 'phone', width: 15 },
+      { header: 'النوع (ذكر/أنثى)', key: 'gender', width: 15 },
+      { header: 'المسمى الوظيفي', key: 'position', width: 25 },
+      { header: 'الراتب الأساسي', key: 'basicSalary', width: 15 },
+    ];
+    
+    sheet.addRow({
+      empId: '1',
+      firstName: 'أحمد',
+      lastName: 'محمد',
+      email: 'ahmed@company.com',
+      phone: '01012345678',
+      gender: 'ذكر',
+      position: 'مهندس',
+      basicSalary: 5000
+    });
+
+    sheet.getRow(1).font = { bold: true };
+    sheet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF6366F1' } };
+    sheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', 'attachment; filename="employees_template.xlsx"');
+    await workbook.xlsx.write(res);
+    res.end();
+  } catch (error) {
+    return sendError(res, error.message, 500);
+  }
+};

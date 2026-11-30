@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>إنشاء ملف بصمة تجريبي</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; background: #1a1a2e; color: #eee; }
+    .card { background: #16213e; border-radius: 16px; padding: 40px; text-align: center; box-shadow: 0 8px 32px rgba(0,0,0,0.4); max-width: 500px; width: 90%; }
+    h1 { color: #6366f1; margin-bottom: 8px; }
+    p { color: #aaa; margin-bottom: 24px; font-size: 14px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 24px; font-size: 13px; }
+    th { background: #6366f1; color: white; padding: 8px; }
+    td { border: 1px solid #333; padding: 6px 10px; color: #ccc; background: #0f3460; }
+    button { background: #6366f1; color: white; border: none; padding: 14px 32px; border-radius: 10px; font-size: 16px; cursor: pointer; width: 100%; transition: background 0.2s; }
+    button:hover { background: #4f46e5; }
+    .note { font-size: 12px; color: #888; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>📊 ملف بصمة تجريبي</h1>
+    <p>سيتم إنشاء ملف Excel بـ 8 موظفين لتاريخ اليوم</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>رقم الموظف</th>
+          <th>التاريخ</th>
+          <th>حضور</th>
+          <th>انصراف</th>
+        </tr>
+      </thead>
+      <tbody id="preview"></tbody>
+    </table>
+
+    <button onclick="downloadExcel()">⬇️ تحميل ملف Excel</button>
+    <div class="note">هذا الملف جاهز للرفع مباشرة في نظام HR</div>
+  </div>
+
+  <script>
+    const today = new Date();
+    const fmt = (d) => {
+      const y = d.getFullYear();
+      const m = String(d.getMonth()+1).padStart(2,'0');
+      const day = String(d.getDate()).padStart(2,'0');
+      return `${y}-${m}-${day}`;
+    };
+
+    const data = [
+      { empId: '001', date: fmt(today), checkIn: '09:00', checkOut: '17:00', note: 'حضور منتظم' },
+      { empId: '002', date: fmt(today), checkIn: '09:20', checkOut: '17:30', note: 'تأخير بسيط' },
+      { empId: '003', date: fmt(today), checkIn: '08:55', checkOut: '17:00', note: 'حضور مبكر' },
+      { empId: '004', date: fmt(today), checkIn: '09:00', checkOut: '17:00', note: '' },
+      { empId: '005', date: fmt(today), checkIn: '09:45', checkOut: '17:00', note: 'تأخير' },
+      { empId: '006', date: fmt(today), checkIn: '09:05', checkOut: '18:00', note: 'إضافي' },
+      { empId: '007', date: fmt(today), checkIn: '09:00', checkOut: '17:00', note: '' },
+      { empId: '008', date: fmt(today), checkIn: '09:15', checkOut: '16:30', note: 'انصراف مبكر' },
+    ];
+
+    // Build preview table
+    const tbody = document.getElementById('preview');
+    data.forEach(r => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${r.empId}</td><td>${r.date}</td><td>${r.checkIn}</td><td>${r.checkOut}</td>`;
+      tbody.appendChild(tr);
+    });
+
+    function downloadExcel() {
+      const wsData = [
+        ['رقم الموظف (مطلوب)', 'التاريخ (YYYY-MM-DD)', 'وقت الحضور (HH:MM)', 'وقت الانصراف (HH:MM)', 'ملاحظة'],
+        ...data.map(r => [r.empId, r.date, r.checkIn, r.checkOut, r.note])
+      ];
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(wsData);
+
+      // Column widths
+      ws['!cols'] = [{ wch: 20 }, { wch: 20 }, { wch: 18 }, { wch: 20 }, { wch: 25 }];
+
+      XLSX.utils.book_append_sheet(wb, ws, 'نموذج الحضور');
+      XLSX.writeFile(wb, 'attendance_sample.xlsx');
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,206 @@
+import React, { useState, useEffect } from 'react'
+import { useParams, useNavigate } from 'react-router-dom'
+import { employeesAPI, departmentsAPI } from '../../api/employees.api'
+import { shiftsAPI } from '../../api/shifts.api'
+import toast from 'react-hot-toast'
+
+export default function EmployeeForm() {
+  const { id } = useParams()
+  const isEdit = Boolean(id)
+  const navigate = useNavigate()
+  
+  const [departments, setDepartments] = useState([])
+  const [shifts, setShifts] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [initialLoading, setInitialLoading] = useState(isEdit)
+  
+  const [form, setForm] = useState({
+    employeeId: '',
+    firstName: '', lastName: '', email: '', phone: '',
+    gender: 'male', department: '', position: '', hireDate: '',
+    employmentType: 'full_time', shift: '',
+    salary: { basic: 0, housing: 0, transport: 0 },
+  })
+
+  useEffect(() => {
+    const init = async () => {
+      try {
+        const [resDepts, resShifts] = await Promise.all([
+          departmentsAPI.getAll({ limit: 100 }),
+          shiftsAPI.getAll()
+        ])
+        setDepartments(resDepts.data.data)
+        setShifts(resShifts.data.shifts || [])
+
+        if (isEdit) {
+          const resEmp = await employeesAPI.getById(id)
+          const emp = resEmp.data.employee
+          setForm({
+            employeeId: emp.employeeId || '',
+            firstName: emp.firstName,
+            lastName: emp.lastName,
+            email: emp.email,
+            phone: emp.phone || '',
+            gender: emp.gender,
+            department: emp.department?._id || '',
+            position: emp.position,
+            hireDate: emp.hireDate ? emp.hireDate.split('T')[0] : '',
+            employmentType: emp.employmentType,
+            shift: emp.shift?._id || emp.shift || '',
+            salary: emp.salary || { basic: 0, housing: 0, transport: 0 },
+          })
+        }
+      } catch {
+        toast.error('فشل جلب البيانات')
+      } finally {
+        setInitialLoading(false)
+      }
+    }
+    init()
+  }, [id, isEdit])
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setLoading(true)
+    try {
+      const formData = new FormData()
+      Object.keys(form).forEach(key => {
+        if (key === 'salary') {
+          formData.append(key, JSON.stringify(form[key]))
+        } else {
+          formData.append(key, form[key])
+        }
+      })
+
+      if (isEdit) await employeesAPI.update(id, formData)
+      else await employeesAPI.create(formData)
+      
+      toast.success(isEdit ? 'تم التحديث بنجاح' : 'تم إضافة الموظف بنجاح')
+      navigate('/employees')
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'حدث خطأ')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }))
+  const setSal = (k) => (e) => setForm(f => ({ ...f, salary: { ...f.salary, [k]: Number(e.target.value) } }))
+
+  if (initialLoading) return <div className="text-center py-5"><div className="spinner-border text-primary" /></div>
+
+  return (
+    <div>
+      <div className="erp-page-header">
+        <div>
+          <h1 className="erp-page-title">{isEdit ? 'تعديل بيانات موظف' : 'إضافة موظف جديد'}</h1>
+          <div className="erp-breadcrumb">إدارة بيانات الموظف</div>
+        </div>
+        <button className="btn btn-outline-secondary" onClick={() => navigate('/employees')}>
+          <i className="bi bi-arrow-right me-2" />عودة للقائمة
+        </button>
+      </div>
+
+      <div className="erp-card p-4">
+        <form onSubmit={handleSubmit}>
+          
+          <h5 className="fw-700 mb-3 text-primary"><i className="bi bi-person me-2" />البيانات الأساسية</h5>
+          <div className="row g-3 mb-4">
+            <div className="col-md-6">
+              <label className="form-label">الاسم الأول *</label>
+              <input type="text" className="form-control" value={form.firstName} onChange={set('firstName')} required />
+            </div>
+            <div className="col-md-6">
+              <label className="form-label">اسم العائلة *</label>
+              <input type="text" className="form-control" value={form.lastName} onChange={set('lastName')} required />
+            </div>
+            <div className="col-md-6">
+              <label className="form-label">البريد الإلكتروني *</label>
+              <input type="email" className="form-control" value={form.email} onChange={set('email')} required />
+            </div>
+            <div className="col-md-6">
+              <label className="form-label">رقم الهاتف</label>
+              <input type="text" className="form-control" value={form.phone} onChange={set('phone')} />
+            </div>
+            <div className="col-md-6">
+              <label className="form-label">الجنس</label>
+              <select className="form-select" value={form.gender} onChange={set('gender')}>
+                <option value="male">ذكر</option>
+                <option value="female">أنثى</option>
+              </select>
+            </div>
+          </div>
+
+          <h5 className="fw-700 mb-3 text-primary"><i className="bi bi-briefcase me-2" />بيانات الوظيفة</h5>
+          <div className="row g-3 mb-4">
+            <div className="col-md-6">
+              <label className="form-label">رقم الموظف (رقم البصمة)</label>
+              <input
+                type="text"
+                className="form-control"
+                placeholder="مثال: EMP-0001 أو 001 أو أي رقم تختاره"
+                value={form.employeeId}
+                onChange={set('employeeId')}
+              />
+              <div className="form-text">اتركه فارغاً للتوليد التلقائي</div>
+            </div>
+            <div className="col-md-6">
+              <label className="form-label">القسم *</label>
+              <select className="form-select" value={form.department} onChange={set('department')} required>
+                <option value="">-- اختر القسم --</option>
+                {departments.map(d => <option key={d._id} value={d._id}>{d.name}</option>)}
+              </select>
+            </div>
+            <div className="col-md-6">
+              <label className="form-label">المسمى الوظيفي *</label>
+              <input type="text" className="form-control" value={form.position} onChange={set('position')} required />
+            </div>
+            <div className="col-md-6">
+              <label className="form-label">تاريخ التعيين *</label>
+              <input type="date" className="form-control" value={form.hireDate} onChange={set('hireDate')} required />
+            </div>
+            <div className="col-md-6">
+              <label className="form-label">نوع العقد</label>
+              <select className="form-select" value={form.employmentType} onChange={set('employmentType')}>
+                <option value="full_time">دوام كامل</option>
+                <option value="part_time">دوام جزئي</option>
+                <option value="contract">عقد مؤقت</option>
+              </select>
+            </div>
+            <div className="col-md-6">
+              <label className="form-label">الشيفت (فترة العمل)</label>
+              <select className="form-select" value={form.shift} onChange={set('shift')}>
+                <option value="">-- بدون شيفت --</option>
+                {shifts.map(s => <option key={s._id} value={s._id}>{s.name} ({s.startTime} - {s.endTime})</option>)}
+              </select>
+            </div>
+          </div>
+
+          <h5 className="fw-700 mb-3 text-primary"><i className="bi bi-cash me-2" />الراتب</h5>
+          <div className="row g-3 mb-4">
+            <div className="col-md-4">
+              <label className="form-label">الراتب الأساسي</label>
+              <input type="number" className="form-control" value={form.salary.basic} onChange={setSal('basic')} min="0" />
+            </div>
+            <div className="col-md-4">
+              <label className="form-label">بدل السكن</label>
+              <input type="number" className="form-control" value={form.salary.housing} onChange={setSal('housing')} min="0" />
+            </div>
+            <div className="col-md-4">
+              <label className="form-label">بدل المواصلات</label>
+              <input type="number" className="form-control" value={form.salary.transport} onChange={setSal('transport')} min="0" />
+            </div>
+          </div>
+
+          <div className="d-flex justify-content-end gap-2 mt-4 pt-3 border-top" style={{ borderColor: 'var(--border)' }}>
+            <button type="button" className="btn btn-outline-secondary" onClick={() => navigate('/employees')}>إلغاء</button>
+            <button type="submit" className="btn btn-primary" disabled={loading}>
+              {loading ? <span className="spinner-border spinner-border-sm" /> : <><i className="bi bi-check-lg me-2" />حفظ البيانات</>}
+            </button>
+          </div>
+
+        </form>
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,168 @@
+import React, { useEffect, useState } from 'react'
+import { Line, Bar, Doughnut } from 'react-chartjs-2'
+import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, BarElement, ArcElement, Title, Tooltip, Legend, Filler } from 'chart.js'
+import { dashboardAPI } from '../../api/attendance.api'
+import { employeesAPI } from '../../api/employees.api'
+import toast from 'react-hot-toast'
+import { useAuth } from '../../context/AuthContext'
+
+ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, ArcElement, Title, Tooltip, Legend, Filler)
+
+const StatCard = ({ icon, label, value, color, change, changeType }) => (
+  <div className="erp-stat-card animate-fade-up">
+    <div className="erp-stat-icon" style={{ background: `${color}20`, color }}><i className={`bi ${icon}`} /></div>
+    <div className="flex-grow-1">
+      <div className="erp-stat-value" style={{ color }}>{value ?? <span className="erp-skeleton d-inline-block" style={{ width: 60, height: 28 }} />}</div>
+      <div className="erp-stat-label">{label}</div>
+      {change !== undefined && (
+        <div className={`erp-stat-change ${changeType === 'up' ? 'text-success' : 'text-danger'}`}>
+          <i className={`bi ${changeType === 'up' ? 'bi-arrow-up-short' : 'bi-arrow-down-short'}`} />{change}
+        </div>
+      )}
+    </div>
+  </div>
+)
+
+const chartOptions = (dark) => ({
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: { legend: { labels: { color: dark ? '#94a3b8' : '#64748b', font: { family: 'Cairo, Inter' } } } },
+  scales: {
+    x: { grid: { color: dark ? '#1e293b' : '#f1f5f9' }, ticks: { color: dark ? '#94a3b8' : '#64748b' } },
+    y: { grid: { color: dark ? '#1e293b' : '#f1f5f9' }, ticks: { color: dark ? '#94a3b8' : '#64748b' } },
+  },
+})
+
+export default function Dashboard() {
+  const { user } = useAuth()
+  const [summary, setSummary] = useState(null)
+  const [kpis, setKpis] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark'
+
+  useEffect(() => {
+    const fetch = async () => {
+      try {
+        const [s, k] = await Promise.all([dashboardAPI.getSummary(), dashboardAPI.getKPIs()])
+        setSummary(s.data.summary)
+        setKpis(k.data.kpis)
+      } catch (err) {
+        console.error('Dashboard Error:', err)
+        toast.error(err.response?.data?.message || err.message || 'فشل تحميل لوحة التحكم')
+      } finally { setLoading(false) }
+    }
+    fetch()
+  }, [])
+
+  const stats = summary ? [
+    { icon: 'bi-people-fill', label: 'إجمالي الموظفين', value: summary.employees.total, color: '#6366f1' },
+    { icon: 'bi-person-check-fill', label: 'الموظفون النشطون', value: summary.employees.active, color: '#10b981' },
+    { icon: 'bi-calendar-check', label: 'حضور اليوم', value: summary.attendance.todayPresent, color: '#3b82f6', change: `${summary.attendance.attendanceRate}%`, changeType: summary.attendance.attendanceRate >= 80 ? 'up' : 'down' },
+    { icon: 'bi-calendar-x', label: 'غياب اليوم', value: summary.attendance.todayAbsent, color: '#ef4444' },
+  ] : Array(4).fill(null)
+
+  const trendData = summary?.attendanceTrend || []
+  const lineData = {
+    labels: trendData.map(d => d._id),
+    datasets: [
+      { label: 'حضور', data: trendData.map(d => d.present), borderColor: '#6366f1', backgroundColor: 'rgba(99,102,241,.1)', fill: true, tension: 0.4 },
+      { label: 'غياب', data: trendData.map(d => d.absent), borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,.1)', fill: true, tension: 0.4 },
+    ],
+  }
+
+  const deptData = summary?.departmentDistribution || []
+  const doughnutData = {
+    labels: deptData.map(d => d.name),
+    datasets: [{ data: deptData.map(d => d.count), backgroundColor: ['#6366f1','#10b981','#f59e0b','#ef4444','#3b82f6','#8b5cf6','#06b6d4','#84cc16'], borderWidth: 0 }],
+  }
+
+  return (
+    <div>
+      {/* Header */}
+      <div className="erp-page-header">
+        <div>
+          <h1 className="erp-page-title">لوحة التحكم 👋</h1>
+          <div className="erp-breadcrumb">مرحباً، {user?.name} • {new Date().toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</div>
+        </div>
+      </div>
+
+      {/* KPI Cards */}
+      <div className="row g-3 mb-4">
+        {stats.map((s, i) => (
+          <div key={i} className="col-6 col-lg-3">
+            {s ? <StatCard {...s} /> : (
+              <div className="erp-stat-card"><div className="erp-skeleton" style={{ width: 56, height: 56, borderRadius: 8 }} /><div><div className="erp-skeleton mb-2" style={{ width: 60, height: 28 }} /><div className="erp-skeleton" style={{ width: 100, height: 14 }} /></div></div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* KPI Row */}
+      {kpis && (
+        <div className="row g-3 mb-4">
+          {[
+            { icon: 'bi-person-plus', label: 'موظفون جدد هذا الشهر', value: kpis.newEmployeesThisMonth, color: '#10b981' },
+            { icon: 'bi-clock-history', label: 'متوسط التأخير (دقيقة)', value: kpis.avgLateMinutes, color: '#f59e0b' },
+            { icon: 'bi-hourglass-split', label: 'ساعات العمل الإضافي', value: kpis.totalOvertimeHours, color: '#6366f1' },
+          ].map((k, i) => (
+            <div key={i} className="col-12 col-md-4">
+              <StatCard {...k} />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Charts Row */}
+      <div className="row g-3 mb-4">
+        <div className="col-12 col-lg-8">
+          <div className="erp-chart-wrapper">
+            <h6 className="fw-700 mb-3" style={{ fontWeight: 700 }}><i className="bi bi-graph-up me-2 text-primary" />اتجاه الحضور (آخر 7 أيام)</h6>
+            <div style={{ height: 240 }}>
+              {trendData.length > 0 ? <Line data={lineData} options={chartOptions(isDark)} /> : <div className="erp-skeleton w-100 h-100" style={{ borderRadius: 8 }} />}
+            </div>
+          </div>
+        </div>
+        <div className="col-12 col-lg-4">
+          <div className="erp-chart-wrapper h-100">
+            <h6 className="fw-700 mb-3" style={{ fontWeight: 700 }}><i className="bi bi-pie-chart me-2 text-success" />توزيع الموظفين</h6>
+            <div style={{ height: 240 }}>
+              {deptData.length > 0 ? <Doughnut data={doughnutData} options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { font: { family: 'Cairo' }, color: isDark ? '#94a3b8' : '#64748b', padding: 12, boxWidth: 12 } } } }} /> : <div className="erp-skeleton w-100 h-100" style={{ borderRadius: 8 }} />}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Recent Hires */}
+      {summary?.recentHires?.length > 0 && (
+        <div className="erp-card p-0 overflow-hidden">
+          <div className="p-3 border-bottom d-flex align-items-center justify-content-between" style={{ borderColor: 'var(--border)' }}>
+            <h6 className="mb-0 fw-700" style={{ fontWeight: 700 }}><i className="bi bi-person-plus me-2 text-primary" />آخر الموظفين المنضمين</h6>
+            <a href="/employees" className="btn btn-sm btn-outline-primary">عرض الكل</a>
+          </div>
+          <div className="table-responsive">
+            <table className="erp-table">
+              <thead>
+                <tr><th>الموظف</th><th>المسمى الوظيفي</th><th>القسم</th><th>تاريخ الانضمام</th></tr>
+              </thead>
+              <tbody>
+                {summary.recentHires.map(emp => (
+                  <tr key={emp._id}>
+                    <td>
+                      <div className="d-flex align-items-center gap-2">
+                        {emp.avatar ? <img src={emp.avatar} className="erp-avatar" alt="" /> : <div className="erp-avatar-placeholder">{emp.firstName?.charAt(0)}</div>}
+                        <span className="fw-600">{emp.firstName} {emp.lastName}</span>
+                      </div>
+                    </td>
+                    <td><span className="text-muted">{emp.position}</span></td>
+                    <td><span className="erp-badge erp-badge-primary" style={{ background: `${emp.department?.color}20`, color: emp.department?.color }}>{emp.department?.name || '—'}</span></td>
+                    <td><span className="text-muted">{new Date(emp.hireDate).toLocaleDateString('ar-EG')}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

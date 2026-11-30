@@ -4,9 +4,23 @@ const app = require('../src/app');
 let isConnected = false;
 
 module.exports = async (req, res) => {
-  if (!isConnected) {
-    await connectDB();
-    isConnected = true;
+  try {
+    if (!process.env.MONGODB_URI) {
+      return res.status(500).json({
+        success: false,
+        message: 'MONGODB_URI environment variable is not set in Vercel',
+      });
+    }
+    if (!isConnected) {
+      await connectDB();
+      isConnected = true;
+    }
+    return app(req, res);
+  } catch (error) {
+    console.error('Vercel Serverless Error:', error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || 'Internal Server Error',
+    });
   }
-  return app(req, res);
 };

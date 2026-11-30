@@ -1,5 +1,4 @@
 require('dotenv').config();
-require('dns').setServers(['8.8.8.8', '1.1.1.1']);
 const mongoose = require('mongoose');
 const winston = require('winston');
 
@@ -22,7 +21,7 @@ const connectDB = async () => {
     return conn;
   } catch (error) {
     logger.error(`❌ MongoDB Connection Error: ${error.message}`);
-    process.exit(1);
+    throw error;
   }
 };
 

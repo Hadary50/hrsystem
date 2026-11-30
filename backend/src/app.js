@@ -34,6 +34,7 @@ app.use(helmet({
 const allowedOrigins = [
   'http://localhost:5173',
   'https://hrsystem-5u7z.vercel.app',
+  'https://hrsystem-7zk9.vercel.app',
   process.env.CLIENT_URL,
 ].filter(Boolean);
 

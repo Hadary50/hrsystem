@@ -20,6 +20,7 @@ export default function EmployeeForm() {
     gender: 'male', department: '', position: '', hireDate: '',
     employmentType: 'full_time', collarType: 'white_collar', shift: '',
     status: 'active', terminationDate: '', terminationReason: '',
+    offboarding: { assetsReturned: false, papersCompleted: false, duesSettled: false, notes: '' },
     salary: { basic: 0, housing: 0, transport: 0 },
   })
 
@@ -200,6 +201,34 @@ export default function EmployeeForm() {
                 <div className="col-md-6">
                   <label className="form-label">سبب ترك العمل</label>
                   <input type="text" className="form-control" placeholder="مثال: استقالة، انتهاء عقد، ..." value={form.terminationReason} onChange={set('terminationReason')} />
+                </div>
+                <div className="col-12 mt-3">
+                  <div className="p-3 border rounded bg-light">
+                    <h6 className="fw-700 mb-3 text-danger"><i className="bi bi-clipboard-check me-2" />إجراءات إنهاء الخدمة</h6>
+                    <div className="row g-3">
+                      <div className="col-md-4">
+                        <div className="form-check">
+                          <input className="form-check-input" type="checkbox" id="assetsReturned" checked={form.offboarding?.assetsReturned || false} onChange={(e) => setForm(p => ({ ...p, offboarding: { ...p.offboarding, assetsReturned: e.target.checked } }))} />
+                          <label className="form-check-label" htmlFor="assetsReturned">تم تسليم العهد</label>
+                        </div>
+                      </div>
+                      <div className="col-md-4">
+                        <div className="form-check">
+                          <input className="form-check-input" type="checkbox" id="papersCompleted" checked={form.offboarding?.papersCompleted || false} onChange={(e) => setForm(p => ({ ...p, offboarding: { ...p.offboarding, papersCompleted: e.target.checked } }))} />
+                          <label className="form-check-label" htmlFor="papersCompleted">تم استيفاء الأوراق</label>
+                        </div>
+                      </div>
+                      <div className="col-md-4">
+                        <div className="form-check">
+                          <input className="form-check-input" type="checkbox" id="duesSettled" checked={form.offboarding?.duesSettled || false} onChange={(e) => setForm(p => ({ ...p, offboarding: { ...p.offboarding, duesSettled: e.target.checked } }))} />
+                          <label className="form-check-label" htmlFor="duesSettled">تمت تسوية المستحقات</label>
+                        </div>
+                      </div>
+                      <div className="col-12">
+                        <input type="text" className="form-control form-control-sm" placeholder="ملاحظات إجراءات إنهاء الخدمة (اختياري)..." value={form.offboarding?.notes || ''} onChange={(e) => setForm(p => ({ ...p, offboarding: { ...p.offboarding, notes: e.target.value } }))} />
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </>
             )}

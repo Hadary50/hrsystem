@@ -140,6 +140,19 @@ export default function EmployeeProfile() {
                   <div className="fw-600 text-danger">{emp.terminationReason}</div>
                 </div>
               )}
+              {(emp.status === 'inactive' || emp.status === 'terminated') && (
+                <div className="col-12 mt-2">
+                  <div className="p-3 border rounded bg-light">
+                    <div className="fw-700 mb-2 text-danger" style={{ fontSize: 13 }}>إجراءات إنهاء الخدمة</div>
+                    <div className="d-flex flex-wrap gap-3" style={{ fontSize: 13 }}>
+                      <span>{emp.offboarding?.assetsReturned ? '✅ تم تسليم العهد' : '❌ لم يتم تسليم العهد'}</span>
+                      <span>{emp.offboarding?.papersCompleted ? '✅ تم استيفاء الأوراق' : '❌ أوراق غير مكتملة'}</span>
+                      <span>{emp.offboarding?.duesSettled ? '✅ تمت تسوية المستحقات' : '❌ مستحقات معلقة'}</span>
+                    </div>
+                    {emp.offboarding?.notes && <div className="text-muted mt-2" style={{ fontSize: 12 }}>ملاحظات: {emp.offboarding.notes}</div>}
+                  </div>
+                </div>
+              )}
               <div className="col-sm-6 col-lg-4">
                 <div className="text-muted mb-1" style={{ fontSize: 12 }}>إجمالي الراتب</div>
                 <div className="fw-600 text-success"><i className="bi bi-cash-coin me-2" />{totalSalary.toLocaleString()} {emp.salary?.currency || 'ج.م'}</div>

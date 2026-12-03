@@ -79,6 +79,12 @@ const employeeSchema = new mongoose.Schema({
   hireDate: { type: Date, required: [true, 'تاريخ التعيين مطلوب'] },
   terminationDate: { type: Date, default: null },
   terminationReason: { type: String, trim: true, default: '' },
+  offboarding: {
+    assetsReturned: { type: Boolean, default: false },
+    papersCompleted: { type: Boolean, default: false },
+    duesSettled: { type: Boolean, default: false },
+    notes: { type: String, trim: true, default: '' },
+  },
   salary: { type: salarySchema, default: () => ({}) },
   workingHours: {
     start: { type: String, default: '09:00' },

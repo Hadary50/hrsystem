@@ -2,7 +2,7 @@ import axios from 'axios'
 import toast from 'react-hot-toast'
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || (import.meta.env.PROD ? 'https://hrsystem-kappa.vercel.app/api' : '/api'),
+  baseURL: import.meta.env.PROD ? 'https://hrsystem-kappa.vercel.app/api' : '/api',
   withCredentials: true,
   timeout: 30000,
 })

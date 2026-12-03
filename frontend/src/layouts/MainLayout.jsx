@@ -52,7 +52,7 @@ export default function MainLayout() {
         {/* Logo */}
         <div className="erp-sidebar-logo">
           <div className="logo-icon"><i className="bi bi-building" /></div>
-          {!collapsed && <span className="logo-text">شركة السلام</span>}
+          {!collapsed && <span className="logo-text">JK FACILITIES HR</span>}
         </div>
 
         {/* Nav */}

@@ -71,6 +71,11 @@ const employeeSchema = new mongoose.Schema({
     enum: ['full_time', 'part_time', 'contract', 'intern'],
     default: 'full_time',
   },
+  collarType: {
+    type: String,
+    enum: ['white_collar', 'blue_collar'],
+    default: 'white_collar',
+  },
   hireDate: { type: Date, required: [true, 'تاريخ التعيين مطلوب'] },
   terminationDate: { type: Date, default: null },
   salary: { type: salarySchema, default: () => ({}) },

@@ -18,7 +18,7 @@ export default function EmployeeForm() {
     employeeId: '',
     firstName: '', lastName: '', email: '', phone: '',
     gender: 'male', department: '', position: '', hireDate: '',
-    employmentType: 'full_time', shift: '',
+    employmentType: 'full_time', collarType: 'white_collar', shift: '',
     salary: { basic: 0, housing: 0, transport: 0 },
   })
 
@@ -165,6 +165,13 @@ export default function EmployeeForm() {
                 <option value="full_time">دوام كامل</option>
                 <option value="part_time">دوام جزئي</option>
                 <option value="contract">عقد مؤقت</option>
+              </select>
+            </div>
+            <div className="col-md-6">
+              <label className="form-label">تصنيف الموظف</label>
+              <select className="form-select" value={form.collarType} onChange={set('collarType')}>
+                <option value="white_collar">وايت كولر (White Collar)</option>
+                <option value="blue_collar">بلو كولر (Blue Collar)</option>
               </select>
             </div>
             <div className="col-md-6">

@@ -129,6 +129,12 @@ export default function EmployeeProfile() {
                 </div>
               </div>
               <div className="col-sm-6 col-lg-4">
+                <div className="text-muted mb-1" style={{ fontSize: 12 }}>تصنيف الموظف</div>
+                <div className="fw-600">
+                  {emp.collarType === 'blue_collar' ? 'بلو كولر (Blue Collar)' : 'وايت كولر (White Collar)'}
+                </div>
+              </div>
+              <div className="col-sm-6 col-lg-4">
                 <div className="text-muted mb-1" style={{ fontSize: 12 }}>إجمالي الراتب</div>
                 <div className="fw-600 text-success"><i className="bi bi-cash-coin me-2" />{totalSalary.toLocaleString()} {emp.salary?.currency || 'ج.م'}</div>
               </div>

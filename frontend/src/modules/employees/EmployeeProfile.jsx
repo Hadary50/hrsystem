@@ -157,6 +157,10 @@ export default function EmployeeProfile() {
                 <div className="text-muted mb-1" style={{ fontSize: 12 }}>إجمالي الراتب</div>
                 <div className="fw-600 text-success"><i className="bi bi-cash-coin me-2" />{totalSalary.toLocaleString()} {emp.salary?.currency || 'ج.م'}</div>
               </div>
+              <div className="col-sm-6 col-lg-4">
+                <div className="text-muted mb-1" style={{ fontSize: 12 }}>رصيد الإجازات المتبقي</div>
+                <div className="fw-600 text-primary"><i className="bi bi-calendar2-check me-2" />{emp.leaveBalance ?? 21} يوم</div>
+              </div>
             </div>
 
             <hr className="erp-divider my-4" />

@@ -16,8 +16,10 @@ export default function EmployeeForm() {
   
   const [form, setForm] = useState({
     employeeId: '',
-    firstName: '', lastName: '', email: '', phone: '',
-    gender: 'male', department: '', position: '', hireDate: '',
+    firstName: '', lastName: '', arabicName: '', englishName: '', email: '', phone: '',
+    nationalId: '', insuranceNumber: '', dateOfBirth: '',
+    gender: 'male', department: '', position: '', hireDate: '', biometricId: '',
+    workLocation: '', restDays: '', leaveBalance: 21, notes: '',
     employmentType: 'full_time', collarType: 'white_collar', shift: '',
     status: 'active', terminationDate: '', terminationReason: '',
     offboarding: { assetsReturned: false, papersCompleted: false, duesSettled: false, notes: '' },
@@ -125,6 +127,26 @@ export default function EmployeeForm() {
               <input type="text" className="form-control" value={form.phone} onChange={set('phone')} />
             </div>
             <div className="col-md-6">
+              <label className="form-label">الاسم بالعربية</label>
+              <input type="text" className="form-control" placeholder="الاسم رباعي بالعربية" value={form.arabicName} onChange={set('arabicName')} />
+            </div>
+            <div className="col-md-6">
+              <label className="form-label">الاسم بالإنجليزية</label>
+              <input type="text" className="form-control" placeholder="Full Name in English" value={form.englishName} onChange={set('englishName')} />
+            </div>
+            <div className="col-md-6">
+              <label className="form-label">الرقم القومي</label>
+              <input type="text" className="form-control" placeholder="14 رقم" value={form.nationalId} onChange={set('nationalId')} />
+            </div>
+            <div className="col-md-6">
+              <label className="form-label">الرقم التأميني</label>
+              <input type="text" className="form-control" value={form.insuranceNumber} onChange={set('insuranceNumber')} />
+            </div>
+            <div className="col-md-6">
+              <label className="form-label">تاريخ الميلاد</label>
+              <input type="date" className="form-control" value={form.dateOfBirth} onChange={set('dateOfBirth')} />
+            </div>
+            <div className="col-md-6">
               <label className="form-label">الجنس</label>
               <select className="form-select" value={form.gender} onChange={set('gender')}>
                 <option value="male">ذكر</option>
@@ -182,6 +204,26 @@ export default function EmployeeForm() {
                 <option value="">-- بدون شيفت --</option>
                 {shifts.map(s => <option key={s._id} value={s._id}>{s.name} ({s.startTime} - {s.endTime})</option>)}
               </select>
+            </div>
+            <div className="col-md-6">
+              <label className="form-label">كود البصمة</label>
+              <input type="text" className="form-control" value={form.biometricId} onChange={set('biometricId')} />
+            </div>
+            <div className="col-md-6">
+              <label className="form-label">الموقع</label>
+              <input type="text" className="form-control" placeholder="مثال: المقر الرئيسي / موقع ..." value={form.workLocation} onChange={set('workLocation')} />
+            </div>
+            <div className="col-md-6">
+              <label className="form-label">أيام الراحة</label>
+              <input type="text" className="form-control" placeholder="مثال: الجمعة، السبت" value={form.restDays} onChange={set('restDays')} />
+            </div>
+            <div className="col-md-6">
+              <label className="form-label">رصيد الإجازات (أيام)</label>
+              <input type="number" className="form-control" min="0" value={form.leaveBalance} onChange={set('leaveBalance')} />
+            </div>
+            <div className="col-12">
+              <label className="form-label">ملاحظات</label>
+              <textarea className="form-control" rows="2" placeholder="أي ملاحظات إضافية عن الموظف..." value={form.notes} onChange={set('notes')} />
             </div>
             <div className="col-md-6">
               <label className="form-label">حالة الموظف</label>

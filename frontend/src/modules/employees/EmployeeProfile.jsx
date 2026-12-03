@@ -159,7 +159,7 @@ export default function EmployeeProfile() {
               </div>
               <div className="col-sm-6 col-lg-4">
                 <div className="text-muted mb-1" style={{ fontSize: 12 }}>رصيد الإجازات المتبقي</div>
-                <div className="fw-600 text-primary"><i className="bi bi-calendar2-check me-2" />{emp.leaveBalance ?? 21} يوم</div>
+                <div className="fw-600 text-primary"><i className="bi bi-calendar2-check me-2" />{typeof emp.leaveBalance === 'object' && emp.leaveBalance !== null ? (emp.leaveBalance.annual ?? 21) : (emp.leaveBalance ?? 21)} يوم</div>
               </div>
             </div>
 

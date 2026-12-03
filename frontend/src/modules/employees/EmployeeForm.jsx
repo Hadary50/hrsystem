@@ -19,6 +19,7 @@ export default function EmployeeForm() {
     firstName: '', lastName: '', email: '', phone: '',
     gender: 'male', department: '', position: '', hireDate: '',
     employmentType: 'full_time', collarType: 'white_collar', shift: '',
+    status: 'active', terminationDate: '', terminationReason: '',
     salary: { basic: 0, housing: 0, transport: 0 },
   })
 
@@ -181,6 +182,27 @@ export default function EmployeeForm() {
                 {shifts.map(s => <option key={s._id} value={s._id}>{s.name} ({s.startTime} - {s.endTime})</option>)}
               </select>
             </div>
+            <div className="col-md-6">
+              <label className="form-label">حالة الموظف</label>
+              <select className="form-select" value={form.status} onChange={set('status')}>
+                <option value="active">نشط (Active)</option>
+                <option value="inactive">غير نشط / ترك العمل (Inactive)</option>
+                <option value="on_leave">في إجازة (On Leave)</option>
+                <option value="terminated">منتهي الخدمة (Terminated)</option>
+              </select>
+            </div>
+            {(form.status === 'inactive' || form.status === 'terminated') && (
+              <>
+                <div className="col-md-6">
+                  <label className="form-label">تاريخ ترك العمل</label>
+                  <input type="date" className="form-control" value={form.terminationDate} onChange={set('terminationDate')} />
+                </div>
+                <div className="col-md-6">
+                  <label className="form-label">سبب ترك العمل</label>
+                  <input type="text" className="form-control" placeholder="مثال: استقالة، انتهاء عقد، ..." value={form.terminationReason} onChange={set('terminationReason')} />
+                </div>
+              </>
+            )}
           </div>
 
           <h5 className="fw-700 mb-3 text-primary"><i className="bi bi-cash me-2" />الراتب</h5>

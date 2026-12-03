@@ -134,6 +134,12 @@ export default function EmployeeProfile() {
                   {emp.collarType === 'blue_collar' ? 'بلو كولر (Blue Collar)' : 'وايت كولر (White Collar)'}
                 </div>
               </div>
+              {emp.terminationReason && (
+                <div className="col-sm-6 col-lg-4">
+                  <div className="text-muted mb-1" style={{ fontSize: 12 }}>سبب ترك العمل</div>
+                  <div className="fw-600 text-danger">{emp.terminationReason}</div>
+                </div>
+              )}
               <div className="col-sm-6 col-lg-4">
                 <div className="text-muted mb-1" style={{ fontSize: 12 }}>إجمالي الراتب</div>
                 <div className="fw-600 text-success"><i className="bi bi-cash-coin me-2" />{totalSalary.toLocaleString()} {emp.salary?.currency || 'ج.م'}</div>

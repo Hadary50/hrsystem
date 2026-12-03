@@ -18,7 +18,7 @@ export default function EmployeeForm() {
     employeeId: '',
     firstName: '', lastName: '', arabicName: '', englishName: '', email: '', phone: '',
     nationalId: '', insuranceNumber: '', dateOfBirth: '',
-    gender: 'male', department: '', position: '', hireDate: '', biometricId: '',
+    gender: 'male', department: '', position: '', hireDate: '', contractDuration: '', contractEndDate: '', biometricId: '',
     workLocation: '', restDays: '', leaveBalance: 21, notes: '',
     employmentType: 'full_time', collarType: 'white_collar', shift: '',
     status: 'active', terminationDate: '', terminationReason: '',
@@ -182,6 +182,14 @@ export default function EmployeeForm() {
             <div className="col-md-6">
               <label className="form-label">تاريخ التعيين *</label>
               <input type="date" className="form-control" value={form.hireDate} onChange={set('hireDate')} required />
+            </div>
+            <div className="col-md-6">
+              <label className="form-label">مدة العقد</label>
+              <input type="text" className="form-control" placeholder="مثال: سنة / سنتين / 6 شهور" value={form.contractDuration} onChange={set('contractDuration')} />
+            </div>
+            <div className="col-md-6">
+              <label className="form-label">تاريخ انتهاء العقد</label>
+              <input type="date" className="form-control" value={form.contractEndDate} onChange={set('contractEndDate')} />
             </div>
             <div className="col-md-6">
               <label className="form-label">نوع العقد</label>

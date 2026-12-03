@@ -85,6 +85,8 @@ const employeeSchema = new mongoose.Schema({
     default: 'white_collar',
   },
   hireDate: { type: Date, required: [true, 'تاريخ التعيين مطلوب'] },
+  contractDuration: { type: String, trim: true, default: '' },
+  contractEndDate: { type: Date, default: null },
   terminationDate: { type: Date, default: null },
   terminationReason: { type: String, trim: true, default: '' },
   offboarding: {

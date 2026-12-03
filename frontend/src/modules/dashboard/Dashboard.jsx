@@ -37,15 +37,28 @@ export default function Dashboard() {
   const { user } = useAuth()
   const [summary, setSummary] = useState(null)
   const [kpis, setKpis] = useState(null)
+  const [expiringContracts, setExpiringContracts] = useState([])
   const [loading, setLoading] = useState(true)
   const isDark = document.documentElement.getAttribute('data-theme') === 'dark'
 
   useEffect(() => {
     const fetch = async () => {
       try {
-        const [s, k] = await Promise.all([dashboardAPI.getSummary(), dashboardAPI.getKPIs()])
+        const [s, k, empRes] = await Promise.all([
+          dashboardAPI.getSummary(),
+          dashboardAPI.getKPIs(),
+          employeesAPI.getAll({ limit: 500, status: 'active' }).catch(() => ({ data: { data: [] } })),
+        ])
         setSummary(s.data.summary)
         setKpis(k.data.kpis)
+        const emps = empRes?.data?.data || empRes?.data?.employees || []
+        const now = new Date()
+        const in30Days = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000)
+        const expiring = emps.filter(e => e.contractEndDate && new Date(e.contractEndDate) <= in30Days)
+        setExpiringContracts(expiring)
+        if (expiring.length > 0) {
+          toast(`تنبيه: يوجد ${expiring.length} موظف عقودهم منتهية أو قريبة من الانتهاء`, { icon: '⚠️', duration: 6000 })
+        }
       } catch (err) {
         console.error('Dashboard Error:', err)
         toast.error(err.response?.data?.message || err.message || 'فشل تحميل لوحة التحكم')

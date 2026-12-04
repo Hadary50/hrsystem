@@ -52,7 +52,14 @@ export default function PayrollList() {
   }
 
   const printPayslip = (pay) => {
-    const allowances = (pay.totalEarnings || 0) - (pay.basicSalary || 0)
+    const baseAllowances = (pay.housingAllowance || 0) + (pay.transportAllowance || 0) + (pay.otherAllowances || 0) + (pay.overtimeBonus || 0) + (pay.commission || 0)
+    const otherDed = (pay.lateDeduction || 0) + (pay.absenceDeduction || 0) + (pay.insurance || 0) + (pay.tax || 0) + (pay.loans || 0) + (pay.otherDeductions || 0)
+    const adjRows = (pay.adjustments || []).map(a => `
+      <tr>
+        <td>${a.type === 'rewards' ? 'مكافآت' : a.type === 'bonus' ? 'بونص' : a.type === 'annualProfitShare' ? 'أرباح سنوية' : a.type === 'penalties' ? 'جزاءات' : 'خصومات'} (${a.reason || '—'})</td>
+        <td>${a.type === 'penalties' || a.type === 'otherDeductions' ? '-' : '+'}${(a.amount || 0).toLocaleString()}</td>
+      </tr>
+    `).join('')
     const w = window.open('', '_blank', 'width=800,height=650')
     w.document.write(`
       <html dir="rtl" lang="ar">
@@ -85,8 +92,13 @@ export default function PayrollList() {
           <thead><tr><th>البند</th><th>المبلغ (ج.م)</th></tr></thead>
           <tbody>
             <tr><td>الراتب الأساسي</td><td>${(pay.basicSalary || 0).toLocaleString()}</td></tr>
-            <tr><td>البدلات والمستحقات الإضافية</td><td>+${allowances.toLocaleString()}</td></tr>
-            <tr><td>إجمالي الخصومات</td><td>-${(pay.totalDeductions || 0).toLocaleString()}</td></tr>
+            <tr><td>البدلات</td><td>+${baseAllowances.toLocaleString()}</td></tr>
+            <tr><td>المكافآت</td><td>+${(pay.rewards || 0).toLocaleString()}</td></tr>
+            <tr><td>البونص</td><td>+${(pay.bonus || 0).toLocaleString()}</td></tr>
+            <tr><td>الأرباح السنوية</td><td>+${(pay.annualProfitShare || 0).toLocaleString()}</td></tr>
+            <tr><td>الجزاءات</td><td>-${(pay.penalties || 0).toLocaleString()}</td></tr>
+            <tr><td>الخصومات الأخرى</td><td>-${otherDed.toLocaleString()}</td></tr>
+            ${adjRows}
             <tr class="net"><td>صافي الراتب المستحق</td><td>${(pay.netSalary || 0).toLocaleString()} ج.م</td></tr>
           </tbody>
         </table>

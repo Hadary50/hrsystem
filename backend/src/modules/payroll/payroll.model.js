@@ -30,6 +30,12 @@ const payrollSchema = new mongoose.Schema({
   penalties: { type: Number, default: 0 },
   otherDeductions: { type: Number, default: 0 },
   totalDeductions: { type: Number, default: 0 },
+  adjustments: [{
+    type: { type: String, enum: ['rewards', 'bonus', 'annualProfitShare', 'penalties', 'otherDeductions'] },
+    amount: { type: Number, default: 0 },
+    reason: { type: String, trim: true, default: '' },
+    date: { type: Date, default: Date.now },
+  }],
 
   // Summary
   netSalary: { type: Number, default: 0 },

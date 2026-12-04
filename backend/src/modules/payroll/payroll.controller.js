@@ -197,9 +197,17 @@ exports.update = async (req, res, next) => {
     const payroll = await Payroll.findById(req.params.id);
     if (!payroll) return sendError(res, 'السجل غير موجود', 404);
     const fields = ['rewards', 'bonus', 'annualProfitShare', 'penalties', 'otherDeductions'];
-    fields.forEach((f) => {
-      if (req.body[f] !== undefined) payroll[f] = Number(req.body[f]) || 0;
-    });
+    if (req.body.adjustment) {
+      const { type, amount, reason } = req.body.adjustment;
+      if (fields.includes(type) && Number(amount) > 0) {
+        payroll[type] = (payroll[type] || 0) + Number(amount);
+        payroll.adjustments.push({ type, amount: Number(amount), reason: reason || '' });
+      }
+    } else {
+      fields.forEach((f) => {
+        if (req.body[f] !== undefined) payroll[f] = Number(req.body[f]) || 0;
+      });
+    }
     await payroll.save();
     return sendSuccess(res, { payroll }, 'تم تحديث بنود الراتب بنجاح');
   } catch (err) {

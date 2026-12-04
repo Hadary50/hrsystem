@@ -12,7 +12,7 @@ export default function PayrollList() {
   const [month, setMonth] = useState(new Date().getMonth() + 1)
   const [year, setYear] = useState(new Date().getFullYear())
   const [editingPay, setEditingPay] = useState(null)
-  const [adjForm, setAdjForm] = useState({ rewards: 0, bonus: 0, annualProfitShare: 0, penalties: 0, otherDeductions: 0 })
+  const [adjForm, setAdjForm] = useState({ type: 'rewards', amount: '', reason: '' })
 
   const fetchData = async () => {
     setLoading(true)
@@ -161,44 +161,54 @@ export default function PayrollList() {
         {editingPay && (
           <form className="p-3 mb-3 border rounded bg-light" onSubmit={async (e) => {
             e.preventDefault()
+            if (!adjForm.amount || Number(adjForm.amount) <= 0) return toast.error('أدخل المبلغ')
             try {
-              await payrollAPI.update(editingPay._id, adjForm)
-              toast.success('تم تحديث بنود الراتب')
+              await payrollAPI.update(editingPay._id, { adjustment: adjForm })
+              toast.success('تم إضافة البند بنجاح')
               setEditingPay(null)
+              setAdjForm({ type: 'rewards', amount: '', reason: '' })
               fetchData()
             } catch {
-              toast.error('فشل التحديث')
+              toast.error('فشل الحفظ')
             }
           }}>
             <div className="d-flex justify-content-between align-items-center mb-2">
-              <h6 className="fw-700 mb-0">تعديل بنود: {editingPay.employee?.firstName} {editingPay.employee?.lastName}</h6>
+              <h6 className="fw-700 mb-0">إضافة بند لـ: {editingPay.employee?.firstName} {editingPay.employee?.lastName}</h6>
               <button type="button" className="btn btn-sm btn-close" onClick={() => setEditingPay(null)} />
             </div>
             <div className="row g-2">
-              <div className="col-md-2">
-                <label className="form-label" style={{ fontSize: 12 }}>المكافآت</label>
-                <input type="number" className="form-control form-control-sm" min="0" value={adjForm.rewards} onChange={e => setAdjForm(p => ({ ...p, rewards: e.target.value }))} />
+              <div className="col-md-3">
+                <label className="form-label" style={{ fontSize: 12 }}>النوع *</label>
+                <select className="form-select form-select-sm" value={adjForm.type} onChange={e => setAdjForm(p => ({ ...p, type: e.target.value }))}>
+                  <option value="rewards">مكافآت</option>
+                  <option value="bonus">بونص</option>
+                  <option value="annualProfitShare">أرباح سنوية</option>
+                  <option value="penalties">جزاءات</option>
+                  <option value="otherDeductions">خصومات</option>
+                </select>
               </div>
               <div className="col-md-2">
-                <label className="form-label" style={{ fontSize: 12 }}>البونص</label>
-                <input type="number" className="form-control form-control-sm" min="0" value={adjForm.bonus} onChange={e => setAdjForm(p => ({ ...p, bonus: e.target.value }))} />
+                <label className="form-label" style={{ fontSize: 12 }}>المبلغ (ج.م) *</label>
+                <input type="number" className="form-control form-control-sm" min="1" value={adjForm.amount} onChange={e => setAdjForm(p => ({ ...p, amount: e.target.value }))} required />
               </div>
-              <div className="col-md-2">
-                <label className="form-label" style={{ fontSize: 12 }}>الأرباح السنوية</label>
-                <input type="number" className="form-control form-control-sm" min="0" value={adjForm.annualProfitShare} onChange={e => setAdjForm(p => ({ ...p, annualProfitShare: e.target.value }))} />
-              </div>
-              <div className="col-md-2">
-                <label className="form-label" style={{ fontSize: 12 }}>الجزاءات</label>
-                <input type="number" className="form-control form-control-sm" min="0" value={adjForm.penalties} onChange={e => setAdjForm(p => ({ ...p, penalties: e.target.value }))} />
-              </div>
-              <div className="col-md-2">
-                <label className="form-label" style={{ fontSize: 12 }}>خصومات أخرى</label>
-                <input type="number" className="form-control form-control-sm" min="0" value={adjForm.otherDeductions} onChange={e => setAdjForm(p => ({ ...p, otherDeductions: e.target.value }))} />
+              <div className="col-md-5">
+                <label className="form-label" style={{ fontSize: 12 }}>السبب *</label>
+                <input type="text" className="form-control form-control-sm" placeholder="اكتب سبب البند..." value={adjForm.reason} onChange={e => setAdjForm(p => ({ ...p, reason: e.target.value }))} required />
               </div>
               <div className="col-md-2 d-flex align-items-end">
-                <button type="submit" className="btn btn-primary btn-sm w-100">حفظ</button>
+                <button type="submit" className="btn btn-primary btn-sm w-100">إضافة</button>
               </div>
             </div>
+            {editingPay.adjustments?.length > 0 && (
+              <div className="mt-2 pt-2 border-top" style={{ fontSize: 12 }}>
+                <strong>البنود المضافة:</strong>{' '}
+                {editingPay.adjustments.map((a, i) => (
+                  <span key={i} className="badge bg-secondary me-1">
+                    {a.type === 'rewards' ? 'مكافآت' : a.type === 'bonus' ? 'بونص' : a.type === 'annualProfitShare' ? 'أرباح سنوية' : a.type === 'penalties' ? 'جزاءات' : 'خصومات'}: {a.amount} ج.م ({a.reason})
+                  </span>
+                ))}
+              </div>
+            )}
           </form>
         )}
 

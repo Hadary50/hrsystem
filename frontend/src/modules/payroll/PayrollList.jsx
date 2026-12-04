@@ -11,6 +11,8 @@ export default function PayrollList() {
   const [generating, setGenerating] = useState(false)
   const [month, setMonth] = useState(new Date().getMonth() + 1)
   const [year, setYear] = useState(new Date().getFullYear())
+  const [editingPay, setEditingPay] = useState(null)
+  const [adjForm, setAdjForm] = useState({ rewards: 0, bonus: 0, annualProfitShare: 0, penalties: 0, otherDeductions: 0 })
 
   const fetchData = async () => {
     setLoading(true)
@@ -156,6 +158,50 @@ export default function PayrollList() {
           </div>
         </div>
 
+        {editingPay && (
+          <form className="p-3 mb-3 border rounded bg-light" onSubmit={async (e) => {
+            e.preventDefault()
+            try {
+              await payrollAPI.update(editingPay._id, adjForm)
+              toast.success('تم تحديث بنود الراتب')
+              setEditingPay(null)
+              fetchData()
+            } catch {
+              toast.error('فشل التحديث')
+            }
+          }}>
+            <div className="d-flex justify-content-between align-items-center mb-2">
+              <h6 className="fw-700 mb-0">تعديل بنود: {editingPay.employee?.firstName} {editingPay.employee?.lastName}</h6>
+              <button type="button" className="btn btn-sm btn-close" onClick={() => setEditingPay(null)} />
+            </div>
+            <div className="row g-2">
+              <div className="col-md-2">
+                <label className="form-label" style={{ fontSize: 12 }}>المكافآت</label>
+                <input type="number" className="form-control form-control-sm" min="0" value={adjForm.rewards} onChange={e => setAdjForm(p => ({ ...p, rewards: e.target.value }))} />
+              </div>
+              <div className="col-md-2">
+                <label className="form-label" style={{ fontSize: 12 }}>البونص</label>
+                <input type="number" className="form-control form-control-sm" min="0" value={adjForm.bonus} onChange={e => setAdjForm(p => ({ ...p, bonus: e.target.value }))} />
+              </div>
+              <div className="col-md-2">
+                <label className="form-label" style={{ fontSize: 12 }}>الأرباح السنوية</label>
+                <input type="number" className="form-control form-control-sm" min="0" value={adjForm.annualProfitShare} onChange={e => setAdjForm(p => ({ ...p, annualProfitShare: e.target.value }))} />
+              </div>
+              <div className="col-md-2">
+                <label className="form-label" style={{ fontSize: 12 }}>الجزاءات</label>
+                <input type="number" className="form-control form-control-sm" min="0" value={adjForm.penalties} onChange={e => setAdjForm(p => ({ ...p, penalties: e.target.value }))} />
+              </div>
+              <div className="col-md-2">
+                <label className="form-label" style={{ fontSize: 12 }}>خصومات أخرى</label>
+                <input type="number" className="form-control form-control-sm" min="0" value={adjForm.otherDeductions} onChange={e => setAdjForm(p => ({ ...p, otherDeductions: e.target.value }))} />
+              </div>
+              <div className="col-md-2 d-flex align-items-end">
+                <button type="submit" className="btn btn-primary btn-sm w-100">حفظ</button>
+              </div>
+            </div>
+          </form>
+        )}
+
         <div className="table-responsive">
           <table className="erp-table">
             <thead>
@@ -193,6 +239,18 @@ export default function PayrollList() {
                     <td className="text-end">
                       {pay.status === 'draft' && canEdit && (
                         <>
+                          <button className="btn btn-sm btn-outline-warning me-1" onClick={() => {
+                            setEditingPay(pay)
+                            setAdjForm({
+                              rewards: pay.rewards || 0,
+                              bonus: pay.bonus || 0,
+                              annualProfitShare: pay.annualProfitShare || 0,
+                              penalties: pay.penalties || 0,
+                              otherDeductions: pay.otherDeductions || 0,
+                            })
+                          }} title="تعديل الجزاءات والمكافآت والبونص">
+                            <i className="bi bi-sliders" />
+                          </button>
                           <button className="btn btn-sm btn-outline-success me-1" onClick={() => updateStatus(pay._id, 'approved')} title="اعتماد">
                             <i className="bi bi-check-lg" />
                           </button>

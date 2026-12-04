@@ -16,6 +16,9 @@ const payrollSchema = new mongoose.Schema({
   otherAllowances: { type: Number, default: 0 },
   overtimeBonus: { type: Number, default: 0 },
   commission: { type: Number, default: 0 }, // For sales
+  rewards: { type: Number, default: 0 },
+  bonus: { type: Number, default: 0 },
+  annualProfitShare: { type: Number, default: 0 },
   totalEarnings: { type: Number, default: 0 },
 
   // Deductions
@@ -24,6 +27,7 @@ const payrollSchema = new mongoose.Schema({
   insurance: { type: Number, default: 0 },
   tax: { type: Number, default: 0 },
   loans: { type: Number, default: 0 },
+  penalties: { type: Number, default: 0 },
   otherDeductions: { type: Number, default: 0 },
   totalDeductions: { type: Number, default: 0 },
 
@@ -54,8 +58,8 @@ payrollSchema.index({ employee: 1, month: 1, year: 1 }, { unique: true });
 payrollSchema.index({ status: 1 });
 
 payrollSchema.pre('save', function (next) {
-  this.totalEarnings = this.basicSalary + this.housingAllowance + this.transportAllowance + this.otherAllowances + this.overtimeBonus + this.commission;
-  this.totalDeductions = this.lateDeduction + this.absenceDeduction + this.insurance + this.tax + this.loans + this.otherDeductions;
+  this.totalEarnings = this.basicSalary + this.housingAllowance + this.transportAllowance + this.otherAllowances + this.overtimeBonus + this.commission + (this.rewards || 0) + (this.bonus || 0) + (this.annualProfitShare || 0);
+  this.totalDeductions = this.lateDeduction + this.absenceDeduction + this.insurance + this.tax + this.loans + (this.penalties || 0) + this.otherDeductions;
   this.netSalary = this.totalEarnings - this.totalDeductions;
   next();
 });

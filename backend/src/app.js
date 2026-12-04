@@ -22,6 +22,7 @@ const recruitmentRoutes = require('./modules/recruitment/recruitment.routes');
 const performanceRoutes = require('./modules/performance/performance.routes');
 const shiftRoutes = require('./modules/shifts/shift.routes');
 const crmRoutes = require('./modules/crm/crm.routes');
+const reportsRoutes = require('./modules/reports/reports.routes');
 
 const app = express();
 
@@ -105,6 +106,7 @@ app.use('/api/recruitment', recruitmentRoutes);
 app.use('/api/performance', performanceRoutes);
 app.use('/api/shifts', shiftRoutes);
 app.use('/api/crm', crmRoutes);
+app.use('/api/reports', reportsRoutes);
 
 // 404 handler
 app.use('*', (req, res) => {

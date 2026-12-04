@@ -25,6 +25,7 @@ import LeaveList from './modules/leaves/LeaveList'
 import JobBoard from './modules/recruitment/JobBoard'
 import PerformanceDashboard from './modules/performance/PerformanceDashboard'
 import ShiftList from './modules/shifts/ShiftList'
+import ReportsPage from './modules/reports/ReportsPage'
 
 const Spinner = () => (
   <div className="d-flex justify-content-center align-items-center vh-100">

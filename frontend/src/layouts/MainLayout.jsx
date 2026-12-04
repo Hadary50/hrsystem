@@ -18,6 +18,7 @@ const navItems = [
       { to: '/attendance', icon: 'bi-clock-fill', label: 'الحضور والغياب' },
       { to: '/leaves', icon: 'bi-calendar-range', label: 'إدارة الإجازات' },
       { to: '/payroll', icon: 'bi-cash-coin', label: 'مسير الرواتب' },
+      { to: '/reports', icon: 'bi-file-earmark-pdf-fill', label: 'التقارير (PDF)' },
     ]
   },
   {

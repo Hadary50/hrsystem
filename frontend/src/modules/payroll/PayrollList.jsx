@@ -49,6 +49,56 @@ export default function PayrollList() {
     }
   }
 
+  const printPayslip = (pay) => {
+    const allowances = (pay.totalEarnings || 0) - (pay.basicSalary || 0)
+    const w = window.open('', '_blank', 'width=800,height=650')
+    w.document.write(`
+      <html dir="rtl" lang="ar">
+      <head>
+        <title>قسيمة راتب - ${pay.employee?.firstName || ''} ${pay.employee?.lastName || ''}</title>
+        <style>
+          body { font-family: Tahoma, Arial, sans-serif; padding: 30px; color: #1e293b; }
+          .header { text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 20px; }
+          .header h2 { margin: 0; color: #0f172a; }
+          .info { display: flex; justify-content: space-between; margin-bottom: 20px; font-size: 14px; }
+          table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+          th, td { border: 1px solid #cbd5e1; padding: 10px; text-align: right; }
+          th { background: #f8fafc; }
+          .net { font-size: 18px; font-weight: bold; background: #eff6ff; color: #1d4ed8; }
+          .footer { margin-top: 40px; display: flex; justify-content: space-between; font-size: 13px; }
+          @media print { button { display: none; } }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <h2>JK FACILITIES HR</h2>
+          <p style="margin:5px 0 0">قسيمة راتب شهرية (Payslip) — ${month} / ${year}</p>
+        </div>
+        <div class="info">
+          <div><strong>اسم الموظف:</strong> ${pay.employee?.firstName || ''} ${pay.employee?.lastName || ''}</div>
+          <div><strong>القسم:</strong> ${pay.employee?.department?.name || '—'}</div>
+          <div><strong>تاريخ الإصدار:</strong> ${new Date().toLocaleDateString('ar-EG')}</div>
+        </div>
+        <table>
+          <thead><tr><th>البند</th><th>المبلغ (ج.م)</th></tr></thead>
+          <tbody>
+            <tr><td>الراتب الأساسي</td><td>${(pay.basicSalary || 0).toLocaleString()}</td></tr>
+            <tr><td>البدلات والمستحقات الإضافية</td><td>+${allowances.toLocaleString()}</td></tr>
+            <tr><td>إجمالي الخصومات</td><td>-${(pay.totalDeductions || 0).toLocaleString()}</td></tr>
+            <tr class="net"><td>صافي الراتب المستحق</td><td>${(pay.netSalary || 0).toLocaleString()} ج.م</td></tr>
+          </tbody>
+        </table>
+        <div class="footer">
+          <div>توقيع الموظف: ............................</div>
+          <div>اعتماد الموارد البشرية: ............................</div>
+        </div>
+        <script>window.onload = function() { window.print(); }</script>
+      </body>
+      </html>
+    `)
+    w.document.close()
+  }
+
   return (
     <div>
       <div className="erp-page-header">
@@ -160,6 +210,9 @@ export default function PayrollList() {
                           <i className="bi bi-cash me-1" />صرف
                         </button>
                       )}
+                      <button className="btn btn-sm btn-outline-secondary" onClick={() => printPayslip(pay)} title="طباعة قسيمة الراتب (Payslip)">
+                        <i className="bi bi-printer me-1" />Payslip
+                      </button>
                       {pay.payslipUrl && (
                         <a href={`${import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:5000'}/${pay.payslipUrl}`} target="_blank" rel="noreferrer" className="btn btn-sm btn-outline-info" title="تحميل قسيمة الراتب">
                           <i className="bi bi-file-earmark-pdf" />

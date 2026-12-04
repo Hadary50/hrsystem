@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { attendanceAPI } from '../../api/attendance.api'
+import { employeesAPI } from '../../api/employees.api'
 import toast from 'react-hot-toast'
 import { useAuth } from '../../context/AuthContext'
 
@@ -11,6 +12,45 @@ export default function AttendanceList() {
   const [loading, setLoading] = useState(true)
   const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, pages: 0 })
   const [filters, setFilters] = useState({ status: '', dateFrom: '', dateTo: '' })
+  const [showManual, setShowManual] = useState(false)
+  const [employees, setEmployees] = useState([])
+  const [manual, setManual] = useState({
+    employee: '',
+    date: new Date().toISOString().slice(0, 10),
+    status: 'present',
+    checkInTime: '09:00',
+    checkOutTime: '17:00',
+    notes: '',
+  })
+
+  useEffect(() => {
+    if (canEdit) {
+      employeesAPI.getAll({ limit: 500, status: 'active' }).then(res => {
+        setEmployees(res.data?.data || res.data?.employees || [])
+      }).catch(() => {})
+    }
+  }, [canEdit])
+
+  const handleManualSubmit = async (e) => {
+    e.preventDefault()
+    if (!manual.employee) return toast.error('اختر الموظف أولاً')
+    try {
+      const payload = {
+        employee: manual.employee,
+        date: manual.date,
+        status: manual.status,
+        notes: manual.notes,
+        checkIn: manual.status !== 'absent' && manual.checkInTime ? `${manual.date}T${manual.checkInTime}:00` : undefined,
+        checkOut: manual.status !== 'absent' && manual.checkOutTime ? `${manual.date}T${manual.checkOutTime}:00` : undefined,
+      }
+      await attendanceAPI.record(payload)
+      toast.success('تم تسجيل الحضور بنجاح')
+      setShowManual(false)
+      fetch(1)
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'فشل تسجيل الحضور')
+    }
+  }
 
   const fetch = async (page = 1) => {
     setLoading(true)
@@ -54,12 +94,59 @@ export default function AttendanceList() {
             <i className="bi bi-file-earmark-excel me-2" />تصدير
           </button>
           {canEdit && (
-            <Link to="/attendance/import" className="btn btn-primary">
-              <i className="bi bi-cloud-upload me-2" />استيراد البصمة
-            </Link>
+            <>
+              <button className="btn btn-outline-primary" onClick={() => setShowManual(v => !v)}>
+                <i className="bi bi-plus-circle me-2" />تسجيل يدوي
+              </button>
+              <Link to="/attendance/import" className="btn btn-primary">
+                <i className="bi bi-cloud-upload me-2" />استيراد البصمة
+              </Link>
+            </>
           )}
         </div>
       </div>
+
+      {showManual && (
+        <form className="erp-card p-3 mb-4" onSubmit={handleManualSubmit}>
+          <h6 className="fw-700 mb-3">تسجيل حضور / غياب يدوي</h6>
+          <div className="row g-3">
+            <div className="col-md-3">
+              <label className="form-label">الموظف *</label>
+              <select className="form-select" value={manual.employee} onChange={e => setManual(p => ({ ...p, employee: e.target.value }))} required>
+                <option value="">-- اختر الموظف --</option>
+                {employees.map(emp => (
+                  <option key={emp._id} value={emp._id}>{emp.firstName} {emp.lastName} ({emp.employeeId})</option>
+                ))}
+              </select>
+            </div>
+            <div className="col-md-2">
+              <label className="form-label">التاريخ *</label>
+              <input type="date" className="form-control" value={manual.date} onChange={e => setManual(p => ({ ...p, date: e.target.value }))} required />
+            </div>
+            <div className="col-md-2">
+              <label className="form-label">الحالة *</label>
+              <select className="form-select" value={manual.status} onChange={e => setManual(p => ({ ...p, status: e.target.value }))}>
+                <option value="present">حاضر</option>
+                <option value="absent">غائب</option>
+                <option value="late">متأخر</option>
+                <option value="half_day">نصف يوم</option>
+                <option value="on_leave">إجازة</option>
+              </select>
+            </div>
+            <div className="col-md-2">
+              <label className="form-label">وقت الحضور</label>
+              <input type="time" className="form-control" value={manual.checkInTime} onChange={e => setManual(p => ({ ...p, checkInTime: e.target.value }))} disabled={manual.status === 'absent'} />
+            </div>
+            <div className="col-md-2">
+              <label className="form-label">وقت الانصراف</label>
+              <input type="time" className="form-control" value={manual.checkOutTime} onChange={e => setManual(p => ({ ...p, checkOutTime: e.target.value }))} disabled={manual.status === 'absent'} />
+            </div>
+            <div className="col-md-1 d-flex align-items-end">
+              <button type="submit" className="btn btn-success w-100">حفظ</button>
+            </div>
+          </div>
+        </form>
+      )}
 
       <div className="erp-card p-0 mb-4">
         {/* Filters */}

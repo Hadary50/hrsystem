@@ -38,6 +38,7 @@ export default function Dashboard() {
   const [summary, setSummary] = useState(null)
   const [kpis, setKpis] = useState(null)
   const [expiringContracts, setExpiringContracts] = useState([])
+  const [turnover, setTurnover] = useState({ total: 0, left: 0, rate: 0, white: { total: 0, left: 0, rate: 0 }, blue: { total: 0, left: 0, rate: 0 }, employees: [] })
   const [loading, setLoading] = useState(true)
   const isDark = document.documentElement.getAttribute('data-theme') === 'dark'
 
@@ -47,18 +48,29 @@ export default function Dashboard() {
         const [s, k, empRes] = await Promise.all([
           dashboardAPI.getSummary(),
           dashboardAPI.getKPIs(),
-          employeesAPI.getAll({ limit: 500, status: 'active' }).catch(() => ({ data: { data: [] } })),
+          employeesAPI.getAll({ limit: 1000 }).catch(() => ({ data: { data: [] } })),
         ])
         setSummary(s.data.summary)
         setKpis(k.data.kpis)
         const emps = empRes?.data?.data || empRes?.data?.employees || []
         const now = new Date()
         const in30Days = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000)
-        const expiring = emps.filter(e => e.contractEndDate && new Date(e.contractEndDate) <= in30Days)
+        const expiring = emps.filter(e => e.status === 'active' && e.contractEndDate && new Date(e.contractEndDate) <= in30Days)
         setExpiringContracts(expiring)
         if (expiring.length > 0) {
           toast(`تنبيه: يوجد ${expiring.length} موظف عقودهم منتهية أو قريبة من الانتهاء`, { icon: '⚠️', duration: 6000 })
         }
+
+        const isLeft = (e) => e.status === 'inactive' || e.status === 'terminated'
+        const calc = (list) => {
+          const total = list.length
+          const left = list.filter(isLeft).length
+          const rate = total > 0 ? ((left / total) * 100).toFixed(1) : '0.0'
+          return { total, left, rate }
+        }
+        const whiteList = emps.filter(e => (e.collarType || 'white_collar') === 'white_collar')
+        const blueList = emps.filter(e => e.collarType === 'blue_collar')
+        setTurnover({ ...calc(emps), white: calc(whiteList), blue: calc(blueList), employees: emps })
       } catch (err) {
         console.error('Dashboard Error:', err)
         toast.error(err.response?.data?.message || err.message || 'فشل تحميل لوحة التحكم')
@@ -92,10 +104,70 @@ export default function Dashboard() {
   return (
     <div>
       {/* Header */}
-      <div className="erp-page-header">
+      <div className="erp-page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
         <div>
           <h1 className="erp-page-title">لوحة التحكم 👋</h1>
           <div className="erp-breadcrumb">مرحباً، {user?.name} • {new Date().toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</div>
+        </div>
+        <button className="btn btn-outline-primary btn-sm" onClick={() => {
+          const rows = [
+            ['تقرير معدل دوران الموظفين (Turnover Report)'],
+            ['الإجمالي المعين', turnover.total, 'تاركي العمل', turnover.left, 'نسبة التيرن أوفر %', `${turnover.rate}%`],
+            ['وايت كولر (White Collar)', turnover.white.total, 'تاركي العمل', turnover.white.left, 'نسبة التيرن أوفر %', `${turnover.white.rate}%`],
+            ['بلو كولر (Blue Collar)', turnover.blue.total, 'تاركي العمل', turnover.blue.left, 'نسبة التيرن أوفر %', `${turnover.blue.rate}%`],
+            [],
+            ['الاسم', 'التصنيف', 'الموقع', 'الحالة', 'تاريخ التعيين', 'تاريخ ترك العمل', 'سبب ترك العمل'],
+            ...turnover.employees.map(e => [
+              `${e.firstName} ${e.lastName}`,
+              e.collarType === 'blue_collar' ? 'Blue Collar' : 'White Collar',
+              e.workLocation || '-',
+              e.status,
+              e.hireDate ? new Date(e.hireDate).toLocaleDateString('ar-EG') : '-',
+              e.terminationDate ? new Date(e.terminationDate).toLocaleDateString('ar-EG') : '-',
+              e.terminationReason || '-'
+            ])
+          ]
+          const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n')
+          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+          const url = URL.createObjectURL(blob)
+          const a = document.createElement('a')
+          a.href = url
+          a.download = `turnover-report-${new Date().toISOString().slice(0, 10)}.csv`
+          a.click()
+          URL.revokeObjectURL(url)
+        }}>
+          <i className="bi bi-file-earmark-spreadsheet me-1" />تصدير تقرير التيرن أوفر
+        </button>
+      </div>
+
+      {/* Turnover Summary */}
+      <div className="erp-card p-3 mb-4">
+        <div className="d-flex justify-content-between align-items-center mb-2">
+          <h6 className="fw-700 mb-0"><i className="bi bi-arrow-repeat me-2 text-danger" />معدل دوران الموظفين (Turnover)</h6>
+          <span className="badge bg-danger">{turnover.rate}% إجمالي ({turnover.left} من {turnover.total})</span>
+        </div>
+        <div className="row g-3 text-center mt-1">
+          <div className="col-md-4">
+            <div className="p-2 border rounded">
+              <div className="text-muted" style={{ fontSize: 12 }}>إجمالي التيرن أوفر</div>
+              <div className="fw-800 fs-5 text-danger">{turnover.rate}%</div>
+              <div style={{ fontSize: 12 }}>تعيين: {turnover.total} | ترك العمل: {turnover.left}</div>
+            </div>
+          </div>
+          <div className="col-md-4">
+            <div className="p-2 border rounded">
+              <div className="text-muted" style={{ fontSize: 12 }}>وايت كولر (White Collar)</div>
+              <div className="fw-800 fs-5 text-primary">{turnover.white.rate}%</div>
+              <div style={{ fontSize: 12 }}>تعيين: {turnover.white.total} | ترك العمل: {turnover.white.left}</div>
+            </div>
+          </div>
+          <div className="col-md-4">
+            <div className="p-2 border rounded">
+              <div className="text-muted" style={{ fontSize: 12 }}>بلو كولر (Blue Collar)</div>
+              <div className="fw-800 fs-5 text-warning">{turnover.blue.rate}%</div>
+              <div style={{ fontSize: 12 }}>تعيين: {turnover.blue.total} | ترك العمل: {turnover.blue.left}</div>
+            </div>
+          </div>
         </div>
       </div>
 

@@ -11,6 +11,11 @@ export default function EmployeeForm() {
   
   const [departments, setDepartments] = useState([])
   const [shifts, setShifts] = useState([])
+  const [locations, setLocations] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('erp_locations') || '[]') } catch { return [] }
+  })
+  const [newLocation, setNewLocation] = useState('')
+  const [showAddLoc, setShowAddLoc] = useState(false)
   const [loading, setLoading] = useState(false)
   const [initialLoading, setInitialLoading] = useState(isEdit)
   
@@ -218,8 +223,34 @@ export default function EmployeeForm() {
               <input type="text" className="form-control" value={form.biometricId} onChange={set('biometricId')} />
             </div>
             <div className="col-md-6">
-              <label className="form-label">الموقع</label>
-              <input type="text" className="form-control" placeholder="مثال: المقر الرئيسي / موقع ..." value={form.workLocation} onChange={set('workLocation')} />
+              <label className="form-label d-flex justify-content-between align-items-center">
+                <span>الموقع</span>
+                <button type="button" className="btn btn-link btn-sm p-0 text-decoration-none" onClick={() => setShowAddLoc(v => !v)}>
+                  {showAddLoc ? 'إلغاء' : '+ إضافة موقع جديد'}
+                </button>
+              </label>
+              {showAddLoc ? (
+                <div className="input-group">
+                  <input type="text" className="form-control" placeholder="اكتب اسم الموقع الجديد..." value={newLocation} onChange={e => setNewLocation(e.target.value)} />
+                  <button type="button" className="btn btn-primary" onClick={() => {
+                    const loc = newLocation.trim()
+                    if (!loc) return
+                    const updated = Array.from(new Set([...locations, loc]))
+                    setLocations(updated)
+                    localStorage.setItem('erp_locations', JSON.stringify(updated))
+                    setForm(p => ({ ...p, workLocation: loc }))
+                    setNewLocation('')
+                    setShowAddLoc(false)
+                  }}>حفظ</button>
+                </div>
+              ) : (
+                <select className="form-select" value={form.workLocation} onChange={set('workLocation')}>
+                  <option value="">-- اختر الموقع --</option>
+                  {Array.from(new Set([...locations, ...(form.workLocation ? [form.workLocation] : [])])).map(loc => (
+                    <option key={loc} value={loc}>{loc}</option>
+                  ))}
+                </select>
+              )}
             </div>
             <div className="col-md-6">
               <label className="form-label">أيام الراحة</label>

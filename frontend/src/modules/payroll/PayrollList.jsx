@@ -265,13 +265,7 @@ export default function PayrollList() {
                         <>
                           <button className="btn btn-sm btn-outline-warning me-1" onClick={() => {
                             setEditingPay(pay)
-                            setAdjForm({
-                              rewards: pay.rewards || 0,
-                              bonus: pay.bonus || 0,
-                              annualProfitShare: pay.annualProfitShare || 0,
-                              penalties: pay.penalties || 0,
-                              otherDeductions: pay.otherDeductions || 0,
-                            })
+                            setAdjForm({ type: 'rewards', amount: '', reason: '' })
                           }} title="تعديل الجزاءات والمكافآت والبونص">
                             <i className="bi bi-sliders" />
                           </button>

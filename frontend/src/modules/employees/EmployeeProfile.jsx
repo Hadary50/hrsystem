@@ -161,6 +161,10 @@ export default function EmployeeProfile() {
                 <div className="text-muted mb-1" style={{ fontSize: 12 }}>رصيد الإجازات المتبقي</div>
                 <div className="fw-600 text-primary"><i className="bi bi-calendar2-check me-2" />{typeof emp.leaveBalance === 'object' && emp.leaveBalance !== null ? (emp.leaveBalance.annual ?? 21) : (emp.leaveBalance ?? 21)} يوم</div>
               </div>
+              <div className="col-sm-6 col-lg-4">
+                <div className="text-muted mb-1" style={{ fontSize: 12 }}>الموقع</div>
+                <div className="fw-600"><i className="bi bi-geo-alt me-2 text-info" />{emp.workLocation || '—'}</div>
+              </div>
             </div>
 
             <hr className="erp-divider my-4" />

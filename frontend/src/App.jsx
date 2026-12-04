@@ -77,6 +77,7 @@ export default function App() {
         <Route path="/recruitment" element={<JobBoard />} />
         <Route path="/performance" element={<PerformanceDashboard />} />
         <Route path="/shifts" element={<ShiftList />} />
+        <Route path="/reports" element={<ReportsPage />} />
       </Route>
 
       {/* Catch all */}

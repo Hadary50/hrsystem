@@ -231,6 +231,7 @@ export default function PayrollList() {
                 <th>الموظف</th>
                 <th>الراتب الأساسي</th>
                 <th>البدلات</th>
+                <th>المكافآت والبونص</th>
                 <th>الخصومات</th>
                 <th>صافي الراتب</th>
                 <th>الحالة</th>
@@ -250,7 +251,8 @@ export default function PayrollList() {
                       <div className="text-muted" style={{ fontSize: 12 }}>{pay.employee?.department?.name || '—'}</div>
                     </td>
                     <td>{(pay.basicSalary || 0).toLocaleString()} ج.م</td>
-                    <td className="text-success">+{((pay.totalEarnings || 0) - (pay.basicSalary || 0)).toLocaleString()} ج.م</td>
+                    <td className="text-success">+{((pay.housingAllowance || 0) + (pay.transportAllowance || 0) + (pay.otherAllowances || 0) + (pay.overtimeBonus || 0) + (pay.commission || 0)).toLocaleString()} ج.م</td>
+                    <td className="text-success">+{((pay.rewards || 0) + (pay.bonus || 0) + (pay.annualProfitShare || 0)).toLocaleString()} ج.م</td>
                     <td className="text-danger">-{(pay.totalDeductions || 0).toLocaleString()} ج.م</td>
                     <td className="fw-bold text-primary" style={{ fontSize: 16 }}>{(pay.netSalary || 0).toLocaleString()} ج.م</td>
                     <td>

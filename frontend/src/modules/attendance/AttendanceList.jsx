@@ -153,6 +153,15 @@ export default function AttendanceList() {
         <div className="p-3 border-bottom bg-light bg-opacity-50" style={{ borderColor: 'var(--border)' }}>
           <div className="row g-2">
             <div className="col-md-3">
+              <input
+                type="text"
+                className="form-control"
+                placeholder="بحث باسم الموظف أو الكود..."
+                value={filters.search}
+                onChange={e => setFilters(f => ({ ...f, search: e.target.value }))}
+              />
+            </div>
+            <div className="col-md-3">
               <select className="form-select" value={filters.status} onChange={e => setFilters(f => ({ ...f, status: e.target.value }))}>
                 <option value="">جميع الحالات</option>
                 <option value="present">حاضر</option>

@@ -182,6 +182,14 @@ export default function AttendanceList() {
           </div>
         </div>
 
+        <div className="p-3 border-bottom bg-light d-flex flex-wrap gap-3" style={{ fontSize: 13 }}>
+          <span><strong>أيام الحضور:</strong> <span className="badge bg-success">{records.filter(r => r.status === 'present' || r.status === 'late').length}</span></span>
+          <span><strong>أيام الغياب:</strong> <span className="badge bg-danger">{records.filter(r => r.status === 'absent').length}</span></span>
+          <span><strong>أيام الإضافي:</strong> <span className="badge bg-primary">{records.filter(r => (r.overtimeMinutes || 0) > 0).length}</span></span>
+          <span><strong>ساعات الإضافي:</strong> <span className="badge bg-info text-dark">{(records.reduce((s, r) => s + (r.overtimeMinutes || 0), 0) / 60).toFixed(1)} ساعة</span></span>
+          <span><strong>دقائق التأخير:</strong> <span className="badge bg-warning text-dark">{records.reduce((s, r) => s + (r.lateMinutes || 0), 0)} د</span></span>
+        </div>
+
         <div className="table-responsive">
           <table className="erp-table">
             <thead>

@@ -9,14 +9,23 @@ exports.getAll = async (req, res) => {
     const { search, department, status, employmentType, gender } = req.query;
 
     const query = {};
-    if (search) {
-      query.$or = [
-        { firstName: new RegExp(search, 'i') },
-        { lastName: new RegExp(search, 'i') },
-        { email: new RegExp(search, 'i') },
-        { employeeId: new RegExp(search, 'i') },
-        { position: new RegExp(search, 'i') },
-      ];
+    if (search && search.trim()) {
+      const words = search.trim().split(/\s+/);
+      query.$and = words.map((w) => {
+        const r = new RegExp(w, 'i');
+        return {
+          $or: [
+            { firstName: r },
+            { lastName: r },
+            { arabicName: r },
+            { englishName: r },
+            { email: r },
+            { employeeId: r },
+            { biometricId: r },
+            { position: r },
+          ],
+        };
+      });
     }
     if (department) query.department = department;
     if (status) query.status = status;

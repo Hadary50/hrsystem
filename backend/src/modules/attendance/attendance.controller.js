@@ -78,16 +78,36 @@ exports.getAll = async (req, res) => {
       query.employee = { $in: empIds };
     }
 
-    const [records, total] = await Promise.all([
+    const [records, total, agg] = await Promise.all([
       Attendance.find(query)
         .populate('employee', 'firstName lastName employeeId avatar department')
         .populate({ path: 'employee', populate: { path: 'department', select: 'name color' } })
         .skip(skip).limit(limit)
         .sort({ date: -1, 'employee.firstName': 1 }),
       Attendance.countDocuments(query),
+      Attendance.aggregate([
+        { $match: query },
+        {
+          $group: {
+            _id: null,
+            presentDays: { $sum: { $cond: [{ $in: ['$status', ['present', 'late']] }, 1, 0] } },
+            absentDays: { $sum: { $cond: [{ $eq: ['$status', 'absent'] }, 1, 0] } },
+            overtimeDays: { $sum: { $cond: [{ $gt: ['$overtimeMinutes', 0] }, 1, 0] } },
+            overtimeMinutes: { $sum: { $ifNull: ['$overtimeMinutes', 0] } },
+            lateMinutes: { $sum: { $ifNull: ['$lateMinutes', 0] } },
+          },
+        },
+      ]),
     ]);
 
-    return sendPaginated(res, records, total, page, limit, 'تم جلب سجلات الحضور');
+    const summary = agg[0] || { presentDays: 0, absentDays: 0, overtimeDays: 0, overtimeMinutes: 0, lateMinutes: 0 };
+    return res.status(200).json({
+      success: true,
+      message: 'تم جلب سجلات الحضور',
+      data: records,
+      summary,
+      pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+    });
   } catch (error) {
     return sendError(res, error.message, 500);
   }

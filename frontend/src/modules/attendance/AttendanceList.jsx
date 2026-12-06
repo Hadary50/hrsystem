@@ -9,6 +9,7 @@ export default function AttendanceList() {
   const { hasRole } = useAuth()
   const canEdit = hasRole('super_admin', 'admin', 'hr')
   const [records, setRecords] = useState([])
+  const [summary, setSummary] = useState({ presentDays: 0, absentDays: 0, overtimeDays: 0, overtimeMinutes: 0, lateMinutes: 0 })
   const [loading, setLoading] = useState(true)
   const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, pages: 0 })
   const [filters, setFilters] = useState({ status: '', dateFrom: '', dateTo: '', search: '' })
@@ -57,6 +58,7 @@ export default function AttendanceList() {
     try {
       const { data } = await attendanceAPI.getAll({ page, limit: pagination.limit, ...filters })
       setRecords(data.data)
+      if (data.summary) setSummary(data.summary)
       setPagination(data.pagination)
     } catch {
       toast.error('فشل جلب سجلات الحضور')
@@ -183,11 +185,11 @@ export default function AttendanceList() {
         </div>
 
         <div className="p-3 border-bottom bg-light d-flex flex-wrap gap-3" style={{ fontSize: 13 }}>
-          <span><strong>أيام الحضور:</strong> <span className="badge bg-success">{records.filter(r => r.status === 'present' || r.status === 'late').length}</span></span>
-          <span><strong>أيام الغياب:</strong> <span className="badge bg-danger">{records.filter(r => r.status === 'absent').length}</span></span>
-          <span><strong>أيام الإضافي:</strong> <span className="badge bg-primary">{records.filter(r => (r.overtimeMinutes || 0) > 0).length}</span></span>
-          <span><strong>ساعات الإضافي:</strong> <span className="badge bg-info text-dark">{(records.reduce((s, r) => s + (r.overtimeMinutes || 0), 0) / 60).toFixed(1)} ساعة</span></span>
-          <span><strong>دقائق التأخير:</strong> <span className="badge bg-warning text-dark">{records.reduce((s, r) => s + (r.lateMinutes || 0), 0)} د</span></span>
+          <span><strong>أيام الحضور:</strong> <span className="badge bg-success">{summary.presentDays}</span></span>
+          <span><strong>أيام الغياب:</strong> <span className="badge bg-danger">{summary.absentDays}</span></span>
+          <span><strong>أيام الإضافي:</strong> <span className="badge bg-primary">{summary.overtimeDays}</span></span>
+          <span><strong>ساعات الإضافي:</strong> <span className="badge bg-info text-dark">{((summary.overtimeMinutes || 0) / 60).toFixed(1)} ساعة</span></span>
+          <span><strong>دقائق التأخير:</strong> <span className="badge bg-warning text-dark">{summary.lateMinutes || 0} د</span></span>
         </div>
 
         <div className="table-responsive">

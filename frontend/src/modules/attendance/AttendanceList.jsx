@@ -219,8 +219,12 @@ export default function AttendanceList() {
                       <div className="text-muted" style={{ fontSize: 12 }}>{record.employee?.employeeId}</div>
                     </td>
                     <td>{new Date(record.date).toLocaleDateString('ar-EG')}</td>
-                    <td className="text-success fw-600">{record.checkIn || '—'}</td>
-                    <td className="text-danger fw-600">{record.checkOut || '—'}</td>
+                    <td className="text-success fw-600">
+                      {record.checkIn ? (isNaN(new Date(record.checkIn).getTime()) ? record.checkIn : new Date(record.checkIn).toLocaleTimeString('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' })) : '—'}
+                    </td>
+                    <td className="text-danger fw-600">
+                      {record.checkOut ? (isNaN(new Date(record.checkOut).getTime()) ? record.checkOut : new Date(record.checkOut).toLocaleTimeString('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' })) : '—'}
+                    </td>
                     <td>{record.workingHours ? (record.workingHours / 60).toFixed(1) + ' س' : '—'}</td>
                     <td>
                       {record.lateMinutes > 0

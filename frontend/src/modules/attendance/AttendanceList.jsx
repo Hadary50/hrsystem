@@ -201,7 +201,8 @@ export default function AttendanceList() {
                 <th>الحضور</th>
                 <th>الانصراف</th>
                 <th>ساعات العمل</th>
-                <th>التأخير / الإضافي</th>
+                <th>دقائق التأخير</th>
+                <th>الإضافي</th>
                 <th>الحالة</th>
               </tr>
             </thead>
@@ -222,12 +223,14 @@ export default function AttendanceList() {
                     <td className="text-danger fw-600">{record.checkOut || '—'}</td>
                     <td>{record.workingHours ? (record.workingHours / 60).toFixed(1) + ' س' : '—'}</td>
                     <td>
-                      <div style={{ fontSize: 13 }}>
-                        {record.lateMinutes > 0 ? <span className="text-danger">تأخير: {record.lateMinutes} د</span> : ''}
-                        {record.lateMinutes > 0 && record.overtimeMinutes > 0 && <br/>}
-                        {record.overtimeMinutes > 0 ? <span className="text-success">إضافي: {record.overtimeMinutes} د</span> : ''}
-                        {record.lateMinutes === 0 && record.overtimeMinutes === 0 && <span className="text-muted">—</span>}
-                      </div>
+                      {record.lateMinutes > 0
+                        ? <span className="badge bg-warning text-dark">{record.lateMinutes} دقيقة</span>
+                        : <span className="text-muted">0</span>}
+                    </td>
+                    <td>
+                      {record.overtimeMinutes > 0
+                        ? <span className="badge bg-success">{record.overtimeMinutes} دقيقة</span>
+                        : <span className="text-muted">0</span>}
                     </td>
                     <td>
                       {record.status === 'present' && <span className="erp-badge erp-badge-success">حاضر</span>}

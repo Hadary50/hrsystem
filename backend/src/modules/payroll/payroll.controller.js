@@ -100,8 +100,8 @@ exports.generate = async (req, res) => {
         const absenceDeduction = Math.round(stats.absentDays * dayRate);
         const overtimeBonus = Math.round(stats.totalOvertimeMinutes * minuteRate * 1.5);
 
-        // Social insurance: 11% of basic
-        const insurance = Math.round(basic * 0.11);
+        // Social insurance disabled per company policy
+        const insurance = 0;
         // Income tax: 10% on amount above 5000
         const tax = basic > 5000 ? Math.round((basic - 5000) * 0.1) : 0;
 

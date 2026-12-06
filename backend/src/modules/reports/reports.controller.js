@@ -16,10 +16,18 @@ exports.employeesReport = async (req, res, next) => {
 
 exports.attendanceReport = async (req, res, next) => {
   try {
-    const records = await Attendance.find()
+    const { employeeId, dateFrom, dateTo } = req.query;
+    const query = {};
+    if (employeeId) query.employee = employeeId;
+    if (dateFrom || dateTo) {
+      query.date = {};
+      if (dateFrom) query.date.$gte = new Date(dateFrom + 'T00:00:00.000Z');
+      if (dateTo) query.date.$lte = new Date(dateTo + 'T23:59:59.999Z');
+    }
+    const records = await Attendance.find(query)
       .populate('employee', 'firstName lastName employeeId')
       .sort({ date: -1 })
-      .limit(500)
+      .limit(1000)
       .lean();
     return sendSuccess(res, { records }, 'تم جلب تقرير الحضور');
   } catch (err) { next(err); }

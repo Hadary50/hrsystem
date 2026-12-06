@@ -1,5 +1,6 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { reportsAPI } from '../../api/reports.api'
+import { employeesAPI } from '../../api/employees.api'
 import toast from 'react-hot-toast'
 
 const openPdfWindow = (title, summaryHtml, headers, rows) => {
@@ -45,6 +46,14 @@ const openPdfWindow = (title, summaryHtml, headers, rows) => {
 
 export default function ReportsPage() {
   const [loading, setLoading] = useState('')
+  const [employees, setEmployees] = useState([])
+  const [attFilter, setAttFilter] = useState({ employeeId: '', dateFrom: '', dateTo: '' })
+
+  useEffect(() => {
+    employeesAPI.getAll({ limit: 500 }).then(res => {
+      setEmployees(res.data?.data || res.data?.employees || [])
+    }).catch(() => {})
+  }, [])
 
   const handleReport = async (key) => {
     setLoading(key)
@@ -67,17 +76,20 @@ export default function ReportsPage() {
           ])
         )
       } else if (key === 'attendance') {
-        const { data } = await reportsAPI.attendance()
+        const { data } = await reportsAPI.attendance(attFilter)
         const list = data.records || []
+        const empObj = employees.find(e => e._id === attFilter.employeeId)
+        const title = empObj ? `تقرير حضور: ${empObj.firstName} ${empObj.lastName}` : 'تقرير الحضور والانصراف'
         openPdfWindow(
-          'تقرير الحضور والانصراف',
-          `إجمالي السجلات: <strong>${list.length}</strong>`,
-          ['الموظف', 'التاريخ', 'الحضور', 'الانصراف', 'الحالة'],
+          title,
+          `إجمالي السجلات: <strong>${list.length}</strong>${attFilter.dateFrom ? ` | من: <strong>${attFilter.dateFrom}</strong>` : ''}${attFilter.dateTo ? ` | إلى: <strong>${attFilter.dateTo}</strong>` : ''}`,
+          ['الموظف', 'التاريخ', 'الحضور', 'الانصراف', 'دقائق التأخير', 'الحالة'],
           list.map(r => [
-            r.employee ? `${r.employee.firstName} ${r.employee.lastName}` : '—',
-            r.date ? new Date(r.date).toLocaleDateString('ar-EG') : '—',
-            r.checkIn ? new Date(r.checkIn).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '—',
-            r.checkOut ? new Date(r.checkOut).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '—',
+            r.employee ? `${r.employee.firstName} ${r.employee.lastName} (${r.employee.employeeId})` : '—',
+            r.date ? new Date(r.date).toLocaleDateString('ar-EG', { timeZone: 'Africa/Cairo' }) : '—',
+            r.checkIn ? new Date(r.checkIn).toLocaleTimeString('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hour12: true }) : '—',
+            r.checkOut ? new Date(r.checkOut).toLocaleTimeString('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hour12: true }) : '—',
+            r.lateMinutes || 0,
             r.status,
           ])
         )
@@ -153,6 +165,26 @@ export default function ReportsPage() {
         <div>
           <h1 className="erp-page-title">مركز التقارير (PDF)</h1>
           <div className="erp-breadcrumb">استخراج وطباعة جميع تقارير النظام بصيغة PDF منظمة</div>
+        </div>
+      </div>
+
+      <div className="erp-card p-3 mb-4">
+        <h6 className="fw-700 mb-2"><i className="bi bi-funnel me-2 text-primary" />فلتر تقرير الحضور والانصراف (PDF)</h6>
+        <div className="row g-2">
+          <div className="col-md-4">
+            <select className="form-select form-select-sm" value={attFilter.employeeId} onChange={e => setAttFilter(p => ({ ...p, employeeId: e.target.value }))}>
+              <option value="">كل الموظفين</option>
+              {employees.map(emp => (
+                <option key={emp._id} value={emp._id}>{emp.firstName} {emp.lastName} ({emp.employeeId})</option>
+              ))}
+            </select>
+          </div>
+          <div className="col-md-4">
+            <input type="date" className="form-control form-control-sm" value={attFilter.dateFrom} onChange={e => setAttFilter(p => ({ ...p, dateFrom: e.target.value }))} title="من تاريخ" />
+          </div>
+          <div className="col-md-4">
+            <input type="date" className="form-control form-control-sm" value={attFilter.dateTo} onChange={e => setAttFilter(p => ({ ...p, dateTo: e.target.value }))} title="إلى تاريخ" />
+          </div>
         </div>
       </div>
 

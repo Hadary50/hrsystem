@@ -11,7 +11,7 @@ export default function AttendanceList() {
   const [records, setRecords] = useState([])
   const [loading, setLoading] = useState(true)
   const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, pages: 0 })
-  const [filters, setFilters] = useState({ status: '', dateFrom: '', dateTo: '' })
+  const [filters, setFilters] = useState({ status: '', dateFrom: '', dateTo: '', search: '' })
   const [showManual, setShowManual] = useState(false)
   const [employees, setEmployees] = useState([])
   const [manual, setManual] = useState({

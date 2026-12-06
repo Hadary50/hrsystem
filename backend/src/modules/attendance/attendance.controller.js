@@ -44,14 +44,19 @@ exports.getAll = async (req, res) => {
 
     const query = {};
     if (search && search.trim()) {
-      const regex = new RegExp(search.trim(), 'i');
+      const words = search.trim().split(/\s+/);
       const matchedEmps = await Employee.find({
-        $or: [
-          { firstName: regex },
-          { lastName: regex },
-          { employeeId: regex },
-          { biometricId: regex },
-        ],
+        $and: words.map((w) => {
+          const r = new RegExp(w, 'i');
+          return {
+            $or: [
+              { firstName: r },
+              { lastName: r },
+              { employeeId: r },
+              { biometricId: r },
+            ],
+          };
+        }),
       }).select('_id').lean();
       query.employee = { $in: matchedEmps.map((e) => e._id) };
     }

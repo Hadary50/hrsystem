@@ -13,7 +13,8 @@ const ensureDir = (dir) => {
 const createStorage = (folder) =>
   multer.diskStorage({
     destination: (req, file, cb) => {
-      const uploadPath = path.join(__dirname, '..', '..', 'uploads', folder);
+      const baseDir = process.env.VERCEL ? '/tmp' : path.join(__dirname, '..', '..');
+      const uploadPath = path.join(baseDir, 'uploads', folder);
       ensureDir(uploadPath);
       cb(null, uploadPath);
     },

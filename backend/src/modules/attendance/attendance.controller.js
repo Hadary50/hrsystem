@@ -80,8 +80,14 @@ exports.getAll = async (req, res) => {
 
     const [records, total, agg] = await Promise.all([
       Attendance.find(query)
-        .populate('employee', 'firstName lastName employeeId avatar department')
-        .populate({ path: 'employee', populate: { path: 'department', select: 'name color' } })
+        .populate('employee', 'firstName lastName employeeId avatar department shift')
+        .populate({
+          path: 'employee',
+          populate: [
+            { path: 'department', select: 'name color' },
+            { path: 'shift', select: 'name startTime endTime gracePeriod' },
+          ],
+        })
         .skip(skip).limit(limit)
         .sort({ date: -1, 'employee.firstName': 1 }),
       Attendance.countDocuments(query),

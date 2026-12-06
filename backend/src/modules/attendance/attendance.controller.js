@@ -40,9 +40,21 @@ const calculateStatus = (checkIn, checkOut, shift, gracePeriod = GRACE_PERIOD) =
 exports.getAll = async (req, res) => {
   try {
     const { page, limit, skip } = getPaginationParams(req.query);
-    const { employeeId, department, status, dateFrom, dateTo, month, year } = req.query;
+    const { employeeId, department, status, dateFrom, dateTo, month, year, search } = req.query;
 
     const query = {};
+    if (search && search.trim()) {
+      const regex = new RegExp(search.trim(), 'i');
+      const matchedEmps = await Employee.find({
+        $or: [
+          { firstName: regex },
+          { lastName: regex },
+          { employeeId: regex },
+          { biometricId: regex },
+        ],
+      }).select('_id').lean();
+      query.employee = { $in: matchedEmps.map((e) => e._id) };
+    }
     if (employeeId) query.employee = employeeId;
     if (status) query.status = status;
 

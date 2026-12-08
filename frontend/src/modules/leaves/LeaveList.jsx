@@ -86,6 +86,7 @@ export default function LeaveList() {
               <tr>
                 {isManager && <th>الموظف</th>}
                 <th>نوع الإجازة</th>
+                <th>الإذن</th>
                 <th>الفترة</th>
                 <th>المدة</th>
                 <th>السبب</th>
@@ -105,6 +106,11 @@ export default function LeaveList() {
                       <div className="fw-600">{req.employee?.firstName} {req.employee?.lastName}</div>
                     </td>}
                     <td>{typeLabels[req.type] || req.type}</td>
+                    <td>
+                      {req.withPermission !== false
+                        ? <span className="badge bg-success">بإذن</span>
+                        : <span className="badge bg-danger">بدون إذن</span>}
+                    </td>
                     <td style={{ fontSize: 13 }}>
                       {new Date(req.startDate).toLocaleDateString('ar-EG')} → {new Date(req.endDate).toLocaleDateString('ar-EG')}
                     </td>

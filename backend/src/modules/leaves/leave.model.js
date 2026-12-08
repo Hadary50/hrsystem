@@ -15,6 +15,7 @@ const leaveSchema = new mongoose.Schema({
   endDate: { type: Date, required: true },
   days: { type: Number, required: true },
   reason: { type: String, required: true },
+  withPermission: { type: Boolean, default: true },
   status: {
     type: String,
     enum: ['pending', 'approved', 'rejected'],

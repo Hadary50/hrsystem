@@ -6,6 +6,7 @@ import toast from 'react-hot-toast'
 export default function EmployeeImport() {
   const navigate = useNavigate()
   const [file, setFile] = useState(null)
+  const [collarType, setCollarType] = useState('white_collar')
   const [loading, setLoading] = useState(false)
   const [results, setResults] = useState(null)
   const [errorDetail, setErrorDetail] = useState(null)
@@ -31,6 +32,7 @@ export default function EmployeeImport() {
 
     const formData = new FormData()
     formData.append('file', file)
+    formData.append('collarType', collarType)
 
     setLoading(true)
     setResults(null)
@@ -73,6 +75,13 @@ export default function EmployeeImport() {
             </div>
 
             <form onSubmit={handleImport}>
+            <div className="mb-3">
+              <label className="form-label fw-600">تصنيف الموظفين في هذا الشيت</label>
+              <select className="form-select" value={collarType} onChange={e => setCollarType(e.target.value)}>
+                <option value="white_collar">وايت كولر (White Collar)</option>
+                <option value="blue_collar">بلو كولر (Blue Collar)</option>
+              </select>
+            </div>
               <div className="mb-4">
                 <label className="form-label">اختر الملف (.xlsx, .xls)</label>
                 <input

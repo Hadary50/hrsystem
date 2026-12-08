@@ -296,6 +296,7 @@ exports.importExcel = async (req, res) => {
             phone: row.phone,
             nationalId: row.nationalId || '',
             gender: row.gender,
+            collarType: req.body.collarType || 'white_collar',
             position: row.position,
             workLocation: row.workLocation || '',
             restDays: row.restDays || '',

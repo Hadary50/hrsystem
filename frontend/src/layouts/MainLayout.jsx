@@ -52,7 +52,7 @@ export default function MainLayout() {
       <aside className={`erp-sidebar ${collapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''}`}>
         {/* Logo */}
         <div className="erp-sidebar-logo">
-          <div className="logo-icon"><i className="bi bi-building" /></div>
+          <img src="/logo.jpg" alt="JK FACILITIES HR" style={{ width: 36, height: 36, borderRadius: 8, objectFit: 'cover' }} />
           {!collapsed && <span className="logo-text">JK FACILITIES HR</span>}
         </div>
 

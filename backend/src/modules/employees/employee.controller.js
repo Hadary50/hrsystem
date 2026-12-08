@@ -283,26 +283,32 @@ exports.importExcel = async (req, res) => {
           continue;
         }
 
-        const existing = await Employee.findOne({ employeeId: row.employeeId });
-        if (existing) {
-          results.failed++;
-          results.errors.push(`الموظف ${row.employeeId}: موجود مسبقاً`);
-          continue;
-        }
-
-        await Employee.create({
-          employeeId: row.employeeId,
-          firstName: row.firstName,
-          lastName: row.lastName,
-          email: row.email,
-          phone: row.phone,
-          gender: row.gender,
-          position: row.position,
-          department: defaultDept ? defaultDept._id : null,
-          hireDate: new Date(),
-          salary: { basic: row.basicSalary },
-          status: 'active'
-        });
+        await Employee.findOneAndUpdate(
+          { employeeId: row.employeeId },
+          {
+            employeeId: row.employeeId,
+            biometricId: row.biometricId || row.employeeId,
+            arabicName: row.arabicName || '',
+            englishName: row.englishName || '',
+            firstName: row.firstName,
+            lastName: row.lastName,
+            email: row.email,
+            phone: row.phone,
+            nationalId: row.nationalId || '',
+            gender: row.gender,
+            position: row.position,
+            workLocation: row.workLocation || '',
+            restDays: row.restDays || '',
+            notes: row.notes || '',
+            dateOfBirth: row.dateOfBirth ? new Date(row.dateOfBirth) : null,
+            department: defaultDept ? defaultDept._id : null,
+            hireDate: row.hireDate ? new Date(row.hireDate) : new Date(),
+            salary: { basic: row.basicSalary },
+            status: 'active',
+            deletedAt: null,
+          },
+          { upsert: true, new: true }
+        );
         
         results.success++;
       } catch (err) {

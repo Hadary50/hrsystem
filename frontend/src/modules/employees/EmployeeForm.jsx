@@ -72,12 +72,19 @@ export default function EmployeeForm() {
     e.preventDefault()
     setLoading(true)
     try {
+      const full = (form.arabicName || form.englishName || '').trim()
+      const parts = full.split(/\s+/)
+      const payload = {
+        ...form,
+        firstName: parts[0] || form.firstName || 'موظف',
+        lastName: parts.slice(1).join(' ') || parts[0] || form.lastName || '-',
+      }
       const formData = new FormData()
-      Object.keys(form).forEach(key => {
-        if (key === 'salary') {
-          formData.append(key, JSON.stringify(form[key]))
-        } else {
-          formData.append(key, form[key])
+      Object.keys(payload).forEach(key => {
+        if (key === 'salary' || key === 'offboarding') {
+          formData.append(key, JSON.stringify(payload[key]))
+        } else if (payload[key] !== undefined && payload[key] !== null) {
+          formData.append(key, payload[key])
         }
       })
 
@@ -116,12 +123,12 @@ export default function EmployeeForm() {
           <h5 className="fw-700 mb-3 text-primary"><i className="bi bi-person me-2" />البيانات الأساسية</h5>
           <div className="row g-3 mb-4">
             <div className="col-md-6">
-              <label className="form-label">الاسم الأول *</label>
-              <input type="text" className="form-control" value={form.firstName} onChange={set('firstName')} required />
+              <label className="form-label">الاسم بالعربية *</label>
+              <input type="text" className="form-control" placeholder="الاسم رباعي بالعربية" value={form.arabicName} onChange={set('arabicName')} required />
             </div>
             <div className="col-md-6">
-              <label className="form-label">اسم العائلة *</label>
-              <input type="text" className="form-control" value={form.lastName} onChange={set('lastName')} required />
+              <label className="form-label">الاسم بالإنجليزية</label>
+              <input type="text" className="form-control" placeholder="Full Name in English" value={form.englishName} onChange={set('englishName')} />
             </div>
             <div className="col-md-6">
               <label className="form-label">البريد الإلكتروني *</label>
@@ -130,14 +137,6 @@ export default function EmployeeForm() {
             <div className="col-md-6">
               <label className="form-label">رقم الهاتف</label>
               <input type="text" className="form-control" value={form.phone} onChange={set('phone')} />
-            </div>
-            <div className="col-md-6">
-              <label className="form-label">الاسم بالعربية</label>
-              <input type="text" className="form-control" placeholder="الاسم رباعي بالعربية" value={form.arabicName} onChange={set('arabicName')} />
-            </div>
-            <div className="col-md-6">
-              <label className="form-label">الاسم بالإنجليزية</label>
-              <input type="text" className="form-control" placeholder="Full Name in English" value={form.englishName} onChange={set('englishName')} />
             </div>
             <div className="col-md-6">
               <label className="form-label">الرقم القومي</label>

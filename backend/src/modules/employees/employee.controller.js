@@ -220,22 +220,55 @@ exports.importExcel = async (req, res) => {
     const results = { success: 0, failed: 0, errors: [] };
     const rows = [];
     
+    const headers = [];
+    const headerRow = sheet.getRow(1);
+    headerRow.eachCell((cell, colNumber) => {
+      headers[colNumber] = cell.value?.toString()?.trim() || '';
+    });
+
+    const getVal = (row, names, fallbackIdx) => {
+      for (const n of names) {
+        const idx = headers.findIndex(h => h && h.includes(n));
+        if (idx > 0) {
+          const v = row.getCell(idx).value;
+          if (v !== null && v !== undefined) return v.toString().trim();
+        }
+      }
+      if (fallbackIdx) {
+        const v = row.getCell(fallbackIdx).value;
+        return v !== null && v !== undefined ? v.toString().trim() : '';
+      }
+      return '';
+    };
+
     sheet.eachRow((row, rowNum) => {
       if (rowNum === 1) return;
-      
-      const empIdRaw = row.getCell(1).value;
-      const employeeId = empIdRaw?.toString()?.trim();
+      const employeeId = getVal(row, ['كود الموظف', 'الكود الوظيفي', 'رقم الموظف'], 1);
       if (!employeeId) return;
+
+      const arabicName = getVal(row, ['الاسم بالعربية', 'الاسم باللغة العربية', 'الاسم عربي'], 2);
+      const englishName = getVal(row, ['الاسم بالإنجليزية', 'الاسم باللغة الإنجليزية', 'الاسم انجلش'], 3);
+      const full = (arabicName || englishName || '').trim();
+      const parts = full.split(/\s+/);
 
       rows.push({
         employeeId,
-        firstName: row.getCell(2).value?.toString()?.trim() || '',
-        lastName: row.getCell(3).value?.toString()?.trim() || '',
-        email: row.getCell(4).value?.toString()?.trim() || `${employeeId}@company.com`,
-        phone: row.getCell(5).value?.toString()?.trim() || '',
-        gender: row.getCell(6).value?.toString()?.trim() === 'أنثى' ? 'female' : 'male',
-        position: row.getCell(7).value?.toString()?.trim() || 'موظف',
-        basicSalary: Number(row.getCell(8).value) || 0,
+        biometricId: getVal(row, ['كود البصمة', 'البصمة']) || employeeId,
+        arabicName,
+        englishName,
+        firstName: parts[0] || 'موظف',
+        lastName: parts.slice(1).join(' ') || parts[0] || employeeId,
+        position: getVal(row, ['المسمى الوظيفي', 'الوظيفة'], 7) || 'موظف',
+        nationalId: getVal(row, ['الرقم القومي']),
+        phone: getVal(row, ['رقم التليفون', 'رقم الموبايل', 'الموبايل', 'الهاتف'], 5),
+        hireDate: getVal(row, ['يوم التوظيف', 'تاريخ التعيين']) || new Date(),
+        dateOfBirth: getVal(row, ['تاريخ الميلاد']) || null,
+        restDays: getVal(row, ['أيام الراحة', 'ايام الراحة']),
+        notes: getVal(row, ['ملاحظات']),
+        workLocation: getVal(row, ['الموقع']),
+        email: getVal(row, ['البريد', 'الإيميل'], 4) || `emp_${employeeId}@jkfacilities.com`,
+        gender: getVal(row, ['الجنس'], 6) === 'أنثى' ? 'female' : 'male',
+        basicSalary: Number(getVal(row, ['الراتب'], 8)) || 0,
       });
     });
 
